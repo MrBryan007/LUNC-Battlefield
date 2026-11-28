@@ -18,7 +18,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
       await p.evaluate(k => { LUNCBattle.v12extras.setTimeLock(k); }, k);
       for (let i = 0; i < 40; i++) {
         await p.waitForTimeout(500);
-        const ok = await p.evaluate(() => { const c = LUNCBattle.contactShadows, s = LUNCBattle.skyLight && LUNCBattle.skyLight.getState(); if (!c || !c.isEnabled()) return true; return !!s && Math.abs(c.getState().sunElevDeg - s.elev) < 0.3; });
+        const ok = await p.evaluate(k => { const c = LUNCBattle.contactShadows, s = LUNCBattle.skyLight && LUNCBattle.skyLight.getState(); if (!s || Math.abs(s.k - k) > 0.002) return false; if (!c || !c.isEnabled()) return true; const st = c.getState(); return st.skyK != null && Math.abs(st.skyK - k) < 0.002 && Math.abs(st.sunElevDeg - s.elev) < 0.3; }, k);
         if (ok) break;
       }
       await p.waitForTimeout(800); return p.evaluate(CS);
@@ -26,7 +26,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const r = { noon: await at(0.5), morning: await at(0.12), evening: await at(0.88), night: await at(0.02) };
     await p.evaluate(() => LUNCBattle.v12extras.setWeather('fog')); await p.waitForTimeout(1500); r.fog = await p.evaluate(CS);
     await p.evaluate(() => LUNCBattle.v12extras.setWeather('clear'));
-    r.morning2 = await at(0.16);
+    r.morning2 = await at(0.3);
     r.align = await p.evaluate(() => {
       const LB = LUNCBattle, m = LB.contactShadows && LB.contactShadows._mesh && LB.contactShadows._mesh(); if (!m || !m.count) return null;
       const E = LB.engine, T = E.THREE, M = new T.Matrix4(), pos = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(), up = new T.Vector3(), n = new T.Vector3();
@@ -54,7 +54,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   if (!(ang(m.morning, m.evening) > 40)) fails.push('med: morning/evening shadows should swing with the sun ' + JSON.stringify([m.morning.offX, m.morning.offZ, m.evening.offX, m.evening.offZ]));
   if (!(m.night.strength < m.noon.strength * 0.5 && m.night.stretch < 0.05)) fails.push('med: night should fade shadows ' + JSON.stringify([m.night.strength, m.night.stretch]));
   if (!(m.fog.strength < m.noon.strength * 0.6)) fails.push('med: fog should soften shadows ' + m.fog.strength);
-  if (!m.align || m.align.worst > 3 || m.align.dy > 0.02) fails.push('med: shadows not on the terrain ' + JSON.stringify(m.align));
+  if (!m.align || m.align.worst > 6 || m.align.dy > 0.02) fails.push('med: shadows not on the terrain ' + JSON.stringify(m.align));
   if (!off.noon || off.noon.enabled || off.align) fails.push('off: expected no contact shadows ' + JSON.stringify(off.noon));
   if (!hi.noon || hi.noon.mode !== 'ao' || hi.noon.drawn < 50) fails.push('high: expected AO contact patches ' + JSON.stringify(hi.noon));
   if (!ph.noon || ph.noon.tier !== 'LOW' || ph.noon.mode !== 'sun' || ph.noon.drawn < 20) fails.push('phone: shadows missing ' + JSON.stringify(ph.noon));

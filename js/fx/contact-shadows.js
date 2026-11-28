@@ -12,8 +12,8 @@
  *    Vehicles keep their footprint and heading; soldiers get a narrow body shadow.
  *  - Aircraft: the shadow lands on the ground below, displaced along the sun ray by the altitude, and grows softer
  *    and fainter with height (gone above ~120 m).
- *  - Terrain-aware: y from engine.terrainHeight and tilted to the local slope (normal refreshed per unit every ~0.5 s,
- *    staggered). Nothing on the water. Wrecks / hidden units cast nothing.
+ *  - Terrain-aware: y from engine.terrainHeight and tilted to the local slope (normal re-sampled after ~0.3 m of
+ *    travel or every 30 frames, staggered). Nothing on the water. Wrecks / hidden units cast nothing.
  *  - HIGH / ULTRA keep their real shadow maps; there only a small, faint ambient-occlusion contact patch is drawn
  *    under each unit (no sun offset), so nothing is double-shadowed.
  *  - Only units within a tier radius of the camera focus are drawn (LOW 130 m … ULTRA 260 m), capped per tier.
@@ -34,17 +34,17 @@
   };
   // per unit type: footprint width / length (m, before unit scale), body height used for the sun offset, darkness
   var KIND = {
-    0: { w: 0.55, l: 0.55, h: 1.7, k: 0.5 },    // infantry
-    1: { w: 2.5, l: 3.9, h: 1.6, k: 0.62 },     // MBT
-    2: { w: 1.9, l: 3.6, h: 1.4, k: 0.58 },     // SPG
-    3: { w: 1.6, l: 3.2, h: 0, k: 0.5, air: true },   // helicopter
-    4: { w: 2.2, l: 2.8, h: 0, k: 0.48, air: true }   // jet
+    0: { w: 0.5, l: 0.5, h: 1.7, k: 0.42 },    // infantry
+    1: { w: 2.4, l: 3.8, h: 1.6, k: 0.56 },     // MBT
+    2: { w: 1.9, l: 3.5, h: 1.4, k: 0.52 },     // SPG
+    3: { w: 1.6, l: 3.2, h: 0, k: 0.4, air: true },   // helicopter
+    4: { w: 2.2, l: 2.8, h: 0, k: 0.36, air: true }   // jet
   };
   var SHORE_Z = 56, AIR_MAX = 120, MAX_STRETCH = 3.2;
 
   var THREE = null, mesh = null, geo = null, mat = null, capT = '', cap = CAPS.HIGH, sun = null, frame = 0, tierAcc = 0, last = 0;
   var state = { enabled: enabled, ready: false, tier: '', mode: '', cap: 0, drawn: 0, ground: 0, air: 0, skippedFar: 0, skippedWreck: 0, skippedWater: 0,
-    sunElevDeg: 0, sunAzDeg: 0, strength: 0, stretch: 0, offX: 0, offZ: 0, weather: 'clear', night: 0, maxSlopeDeg: 0 };
+    sunElevDeg: 0, sunAzDeg: 0, skyK: null, strength: 0, stretch: 0, offX: 0, offZ: 0, weather: 'clear', night: 0, maxSlopeDeg: 0 };
   var _m, _q, _q2, _p, _s, _up, _n, _e, _c, _d;
 
   function E() { return LB.engine; }
@@ -82,7 +82,7 @@
       depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false, toneMapped: false });
     mat.onBeforeCompile = function (sh) {   // shadow strength per instance: mix(texel, white, 1 - k) with k in the instance colour's red
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
-        '#ifdef USE_MAP\n vec4 texelColor = texture2D( map, vUv );\n#ifdef USE_INSTANCING_COLOR\n float csK = vColor.r;\n#else\n float csK = 1.0;\n#endif\n diffuseColor.rgb = mix( vec3( 1.0 ), texelColor.rgb, csK );\n#endif');
+        '#ifdef USE_MAP\n vec4 texelColor = texture2D( map, vUv );\n#if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )\n float csK = vColor.r;\n#else\n float csK = 1.0;\n#endif\n diffuseColor.rgb = mix( vec3( 1.0 ), texelColor.rgb, csK );\n#endif');
       sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '');
     };
     mat.name = 'contactShadows';
@@ -106,10 +106,11 @@
     var dx = 0.4, dy = 0.8, dz = 0.3;
     if (sun) { _d.copy(sun.position); if (sun.target) _d.sub(sun.target.position); if (_d.lengthSq() > 1e-6) { _d.normalize(); dx = _d.x; dy = _d.y; dz = _d.z; } }
     var elev = Math.asin(Math.max(-1, Math.min(1, dy)));
-    var night = 0; try { var sl = LB.skyLight && LB.skyLight.getState(); if (sl && sl.active) night = sl.night || 0; } catch (_) {}
+    var night = 0; state.skyK = null; try { var sl = LB.skyLight && LB.skyLight.getState(); if (sl && sl.active) { night = sl.night || 0; state.skyK = sl.k; } } catch (_) {}
     var wx = weather(), wk = wx === 'fog' ? 0.35 : wx === 'rain' ? 0.5 : wx === 'storm' ? 0.4 : 1;
     var sunUp = Math.max(0, Math.min(1, (elev * 57.3 - 2) / 10));   // fades as the sun sets below ~12°
-    var strength = Math.max(0.12, (1 - night * 0.85) * wk * (0.35 + 0.65 * sunUp));
+    var direct = 0.7 + 0.3 * Math.min(1, Math.max(0, Math.sin(elev)) / 0.574);   // weaker direct sun at low elevation → lower-contrast shadows
+    var strength = Math.max(0.12, (1 - night * 0.85) * wk * (0.35 + 0.65 * sunUp) * direct);
     var horiz = Math.hypot(dx, dz) || 1;
     var stretch = Math.min(MAX_STRETCH, 1 / Math.tan(Math.max(0.12, elev))) * wk * (1 - night) * sunUp;   // shadow length per metre of height
     state.sunElevDeg = +(elev * 57.3).toFixed(1); state.sunAzDeg = +(Math.atan2(dx, dz) * 57.3).toFixed(1); state.night = +night.toFixed(2); state.weather = wx;
@@ -129,7 +130,7 @@
   function normalAt(ud, x, z, force) {
     var cs = ud._cs || (ud._cs = { nx: 0, ny: 1, nz: 0, x: 1e9, z: 1e9, t: (Math.random() * 30) | 0 });
     cs.t++;
-    if (force || (cs.t % 30) === 0 || Math.abs(cs.x - x) + Math.abs(cs.z - z) > 0.5) {   // re-sample after ~0.5 m of travel (berm slopes change fast)
+    if (force || (cs.t % 30) === 0 || Math.abs(cs.x - x) + Math.abs(cs.z - z) > 0.3) {   // re-sample after ~0.3 m of travel (berm slopes change fast)
       var d = 0.8, hx = (H(x + d, z) - H(x - d, z)) / (2 * d), hz = (H(x, z + d) - H(x, z - d)) / (2 * d);
       var L = Math.hypot(hx, 1, hz); cs.nx = -hx / L; cs.ny = 1 / L; cs.nz = -hz / L; cs.x = x; cs.z = z;
       var sl = Math.acos(Math.min(1, cs.ny)) * 57.3; if (sl > state.maxSlopeDeg) state.maxSlopeDeg = +sl.toFixed(1);
@@ -154,18 +155,22 @@
     } else if (ao) {
       w *= 1.05; l *= 1.05; k *= 0.55; state.ground++;
     } else {
-      // stretch the footprint away from the sun by height × stretch (centre shifts by half of it)
+      // lay the shadow along the sun axis: the footprint projected onto (along, across) the sun direction, plus the
+      // cast length height × stretch on the far side (centre shifts by half of it). Overlaps stay rare at this size.
       var ext = K.h * sc * S.stretch;
-      var hx = S.ax * ext, hz = S.az * ext;
-      // footprint axes in world: along heading (sin yaw, cos yaw) and across; project the extension onto both
-      var fwx = Math.sin(yaw), fwz = Math.cos(yaw), along = hx * fwx + hz * fwz, across = hx * fwz - hz * fwx;
-      l += Math.abs(along); w += Math.abs(across);
-      x += hx * 0.5; z += hz * 0.5;
+      if (ext > 0.05) {
+        var syaw = Math.atan2(S.ax, S.az), dd = yaw - syaw, cd = Math.abs(Math.cos(dd)), sd = Math.abs(Math.sin(dd));
+        var lenAlong = l * cd + w * sd, wAcross = w * cd + l * sd;
+        if (t === 0) { wAcross = Math.min(wAcross, 0.5 * sc); lenAlong = Math.min(lenAlong, 0.5 * sc); }   // a soldier's body is a narrow column
+        l = lenAlong + ext; w = wAcross * (1 + 0.06 * ext); yaw = syaw;   // penumbra widens a little with distance from the caster
+        x += S.ax * ext * 0.5; z += S.az * ext * 0.5;
+        k *= 1 / (1 + 0.05 * ext);   // long, low-sun shadows are softer and lighter (more skylight fill)
+      }
       state.ground++;
     }
     if (z > SHORE_Z) { state.skippedWater++; return; }
     var cs = normalAt(ud, x, z, false);
-    put(x, z, H(x, z) + 0.05, cs.nx, cs.ny, cs.nz, yaw, w, l, Math.min(0.85, k));
+    put(x, z, H(x, z) + 0.05, cs.nx, cs.ny, cs.nz, yaw, w, l, Math.min(0.6, k));
   }
   function update() {
     if (!enabled) return;
