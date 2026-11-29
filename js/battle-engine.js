@@ -237,6 +237,9 @@
       if (window.LUNCBattle && LUNCBattle.contactShadows && LUNCBattle.contactShadows.update) {   // v12.0.72 sun-angle contact shadows under the armies
         try { LUNCBattle.contactShadows.update(); } catch (e) { if (!drawFrame._csErr) { drawFrame._csErr = 1; console.warn('[contact-shadows]', e); } }
       }
+      if (window.LUNCBattle && LUNCBattle.lightShafts && LUNCBattle.lightShafts.update) {   // v12.0.73 volumetric light shafts at night
+        try { LUNCBattle.lightShafts.update(); } catch (e) { if (!drawFrame._lsErr) { drawFrame._lsErr = 1; console.warn('[light-shafts]', e); } }
+      }
       if (window.LUNCBattle && LUNCBattle.rainMud && LUNCBattle.rainMud.update) {   // v12.0.57 rain and mud on the armies, puddles
         try { LUNCBattle.rainMud.update(); } catch (e) { if (!drawFrame._mudErr) { drawFrame._mudErr = 1; console.warn('[rain-mud]', e); } }
       }
