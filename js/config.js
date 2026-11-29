@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.72',
-    codename: 'CONTACT SHADOWS',
+    version: 'v12.0.73',
+    codename: 'LIGHT SHAFTS',
     date: '2026-11-29'
   });
 

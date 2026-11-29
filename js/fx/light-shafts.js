@@ -23,8 +23,8 @@
   var enabled = qs.get('shafts') !== '0' && qs.get('realism') !== '0';
 
   var CAPS = { LOW: { seg: 10, beams: false, maxCones: 24 }, MEDIUM: { seg: 14, beams: true, maxCones: 48 }, HIGH: { seg: 20, beams: true, maxCones: 64 }, ULTRA: { seg: 24, beams: true, maxCones: 80 } };
-  var AIR = { clear: 1, rain: 1.75, storm: 1.9, fog: 2.6 };
-  var SODIUM = [1.0, 0.62, 0.3], HALOGEN = [1.0, 0.93, 0.78], XENON = [0.9, 0.95, 1.0];
+  var AIR = { clear: 1, rain: 1.7, storm: 1.85, fog: 2.4 };
+  var SODIUM = [1.0, 0.5, 0.17], HALOGEN = [1.0, 0.93, 0.78], XENON = [0.9, 0.95, 1.0];
 
   var THREE = null, coneMesh = null, beamMesh = null, glare = null, poles = null, heads = null, hwMat = null, mat = null, gMat = null, capT = '', cap = CAPS.HIGH, last = 0, tierAcc = 0, srcAcc = 0;
   var cones = [], beams = [], glareSrc = [];
