@@ -2,7 +2,7 @@
 // stretched away from the sun and faded at night / in fog; ?cshadow=0 = v12.0.71 (no contact shadows).
 const { chromium } = require('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core');
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/index.html';
-const OUT = process.env.OUT || '/workspace/lunc-shots/2026-11-28';
+const OUT = process.env.OUT || '/workspace/lunc-shots-2026-11-29';
 require('fs').mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });

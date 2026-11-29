@@ -90,7 +90,7 @@
   const BUILD = Object.freeze({
     version: 'v12.0.72',
     codename: 'CONTACT SHADOWS',
-    date: '2026-11-28'
+    date: '2026-11-29'
   });
 
   const config = {
