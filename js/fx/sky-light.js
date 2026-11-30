@@ -251,6 +251,8 @@
   LB.skyLight = {
     version: 'v12.0.51', isEnabled: function () { return enabled; }, isActive: function () { return active; }, update: update,
     getState: function () { return Object.assign({ enabled: enabled, ready: ready, active: active }, st); },
+    /** v12.0.73: flood mast lamp bases + the pool each one lights (read-only, for js/fx/light-shafts.js). */
+    _masts: function () { return mastList.map(function (m, i) { var p = pools[i] || { x: m.x, z: m.z, r: 12 }; return { x: m.x, y: m.y, z: m.z, px: p.x, py: H(p.x, p.z), pz: p.z, r: p.r }; }); },
     _lights: function () { if (!pts) return null; var A = pts.geometry.attributes.lalpha.array, n = pts.geometry.drawRange.count, on = 0; for (var i = 0; i < n; i++) if (A[i] > 0.5) on++; return { drawn: n, lit: on, uOn: pts.material.uniforms.uOn.value, visible: pts.visible }; }
   };
 })(window);

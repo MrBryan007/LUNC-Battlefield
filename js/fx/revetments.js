@@ -16,7 +16,7 @@
   var LB = global.LUNCBattle = global.LUNCBattle || {}, doc = global.document;
   var qs; try { qs = new URLSearchParams(global.location.search); } catch (_) { qs = { get: function () { return null; } }; }
   var enabled = qs.get('revet') !== '0' && qs.get('realism') !== '0';
-  var THREE = null, root = null, built = false, cps = [], mats = null, pools = [], lastNight = -1, stats = { checkpoints: 0, hesco: 0, jersey: 0, booths: 0, booms: 0, lights: 0, boomUp: 0, snapped: 0, night: 0 };
+  var THREE = null, root = null, built = false, cps = [], mats = null, pools = [], floods = [], lastNight = -1, stats = { checkpoints: 0, hesco: 0, jersey: 0, booths: 0, booms: 0, lights: 0, boomUp: 0, snapped: 0, night: 0 };
   var clock = 0, col2 = null;
   function E() { return LB.engine; }
   function H(x, z) { try { return (LB.groundY ? LB.groundY(x, z) : E().terrainHeight(x, z)) || 0; } catch (_) { return 0; } }   // v12.0.62: visible ground (js/fx/ground.js)
@@ -117,8 +117,8 @@
     // floodlight mast + (MEDIUM+) the pool of light it throws on the road at night
     if (!l) {
       var mz = bs * (off + 1.2), mast = new THREE.Group(); mast.position.set(-1.8, grounded(g, -1.8, 0, mz), mz); if (bs < 0) mast.rotation.y = Math.PI; g.add(mast);
-      box(mast, 0.12, 5.2, 0.12, mats.dark, 0, 2.6, 0); var head = box(mast, 0.9, 0.25, 0.4, mats.dark, 0, 5.3, -0.1); head.rotation.x = -0.35; box(mast, 0.8, 0.12, 0.3, mats.lamp, 0, 5.15, -0.2).rotation.x = -0.35; stats.lights++;
-      var pool = new THREE.Mesh(mats.poolGeo, mats.pool.clone()); pool.rotation.x = -Math.PI / 2; pool.position.set(-1.8, grounded(g, -1.8, 0, 0) + 0.12, 0); pool.renderOrder = 3; pool.visible = false; g.add(pool); pools.push(pool);
+      box(mast, 0.12, 5.2, 0.12, mats.dark, 0, 2.6, 0); var head = box(mast, 0.9, 0.25, 0.4, mats.dark, 0, 5.3, -0.1); head.rotation.x = -0.35; var lamp = box(mast, 0.8, 0.12, 0.3, mats.lamp, 0, 5.15, -0.2); lamp.rotation.x = -0.35; stats.lights++;
+      var pool = new THREE.Mesh(mats.poolGeo, mats.pool.clone()); pool.rotation.x = -Math.PI / 2; pool.position.set(-1.8, grounded(g, -1.8, 0, 0) + 0.12, 0); pool.renderOrder = 3; pool.visible = false; g.add(pool); pools.push(pool); floods.push({ lamp: lamp, pool: pool });   // v12.0.73 light shafts read these
     }
     var cp = { side: side, id: D.id, x: D.x, z: D.z, dx: D.dx, dz: D.dz, g: g, bar: null, ph: Math.random() * 14, up: 0 };
     if (D.boom) {   // striped boom barrier: post on the -Z shoulder, bar spans the road along Z, lifts about the X axis
@@ -157,6 +157,12 @@
   }
   LB.revetments = {
     version: 'v12.0.61', isEnabled: function () { return enabled; }, tick: tick, drawMap: drawMap,
+    /** v12.0.73: world positions of each checkpoint floodlight lamp and the centre of its light pool (read-only). */
+    _floods: function () {
+      if (!built || !THREE) return [];
+      var a = new THREE.Vector3(), b = new THREE.Vector3();
+      return floods.map(function (f) { f.lamp.getWorldPosition(a); f.pool.getWorldPosition(b); return { x: a.x, y: a.y - 0.08, z: a.z, tx: b.x, ty: b.y, tz: b.z }; });
+    },
     getState: function () { return Object.assign({ enabled: enabled, built: built, boomAngles: cps.filter(function (c) { return c.bar; }).map(function (c) { return +c.bar.rotation.x.toFixed(2); }) }, stats); },
     _cps: function () { return cps; }, _pools: function () { return pools; },
     _gaps: function () {   // worst distance between a ground-tier block's base and the terrain under its centre (m)

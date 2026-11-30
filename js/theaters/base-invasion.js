@@ -819,6 +819,8 @@
 
   LB.baseInvasion = {
     isEnabled: function () { return enabled && ready; },
+    /** v12.0.73: the night SpotLights (MEDIUM+) for the light-shaft beams (read-only). */
+    _searchlights: function () { return lights.slice(); },
     update: update,
     orderRaid: orderRaid,
     rebuildNow: rebuildNow,
