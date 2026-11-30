@@ -79,7 +79,8 @@ const checks = [
   ['hulks wired', read('js/fx/persist.js').includes("get('hulks') !== '0'") && read('js/fx/persist.js').includes('function lodTick(') && read('js/fx/damage.js').includes("kind: ty === 1 ? 'mbt'")],
   ['earthworks wired', read('js/price-territory.js').includes("get('earthworks') !== '0'") && read('js/price-territory.js').includes('function alignPiece(') && read('js/price-territory.js').includes('function pillowCluster(')],
   ['contact shadows wired', read('js/fx/contact-shadows.js').includes("get('cshadow') !== '0'") && read('js/fx/contact-shadows.js').includes('function sunInfo(') && read('js/battle-engine.js').includes('LUNCBattle.contactShadows.update()') && read('index.html').includes('js/fx/contact-shadows.js')],
-  ['loadBuild aligned', index.includes('id="loadBuild">v12.0.72')],
+  ['light shafts wired', read('js/fx/light-shafts.js').includes("get('shafts') !== '0'") && read('js/fx/light-shafts.js').includes('function nightLevel(') && read('js/battle-engine.js').includes('LUNCBattle.lightShafts.update()') && read('index.html').includes('js/fx/light-shafts.js') && read('js/fx/sky-light.js').includes('_masts:') && read('js/fx/revetments.js').includes('_floods:') && read('js/theaters/base-invasion.js').includes('_searchlights:')],
+  ['loadBuild aligned', index.includes('id="loadBuild">v12.0.73')],
   ['ground wired', index.includes('fx/ground.js') && index.indexOf('fx/ground.js') < index.indexOf('fx/roads.js') && read('js/fx/roads.js').includes('LB.groundY') && read('js/fx/sky-light.js').includes('LB.groundY') && read('js/theaters/theaters.js').includes('LB.groundY(x, vz)')]
 ];
 
