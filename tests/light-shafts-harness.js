@@ -33,6 +33,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
       const one = () => { let worst = 0; const L = LB.baseInvasion._searchlights(); for (let i = 0; i < bm.count; i++) { bm.getMatrixAt(i, m4); m4.decompose(pos, q, s); const ax = new T.Vector3(0, -1, 0).applyQuaternion(q); L[i].light.getWorldPosition(a); L[i].light.target.getWorldPosition(w); const d = w.sub(a).normalize(); worst = Math.max(worst, Math.acos(Math.min(1, ax.dot(d))) * 57.3); } return worst; };
       const t0 = one(); const L0 = LB.baseInvasion._searchlights()[0]; const p0 = L0.light.target.position.clone();
       await new Promise(r => setTimeout(r, 2500)); const moved = L0.light.target.position.distanceTo(p0);
+      LB.lightShafts.update();   // same-frame sync: the probe reads matrices between frames, the sweep may have stepped since the last draw
       return { worst0: +t0.toFixed(2), worst1: +one().toFixed(2), moved: +moved.toFixed(2) };
     });
     r.build = await p.evaluate(() => LUNCBattle.config.BUILD_META.version);
