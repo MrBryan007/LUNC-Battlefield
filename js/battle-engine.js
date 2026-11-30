@@ -237,9 +237,6 @@
       if (window.LUNCBattle && LUNCBattle.contactShadows && LUNCBattle.contactShadows.update) {   // v12.0.72 sun-angle contact shadows under the armies
         try { LUNCBattle.contactShadows.update(); } catch (e) { if (!drawFrame._csErr) { drawFrame._csErr = 1; console.warn('[contact-shadows]', e); } }
       }
-      if (window.LUNCBattle && LUNCBattle.lightShafts && LUNCBattle.lightShafts.update) {   // v12.0.73 volumetric light shafts at night
-        try { LUNCBattle.lightShafts.update(); } catch (e) { if (!drawFrame._lsErr) { drawFrame._lsErr = 1; console.warn('[light-shafts]', e); } }
-      }
       if (window.LUNCBattle && LUNCBattle.rainMud && LUNCBattle.rainMud.update) {   // v12.0.57 rain and mud on the armies, puddles
         try { LUNCBattle.rainMud.update(); } catch (e) { if (!drawFrame._mudErr) { drawFrame._mudErr = 1; console.warn('[rain-mud]', e); } }
       }
@@ -275,6 +272,9 @@
         if (LUNCBattle.brevity) { try { LUNCBattle.brevity.update(); } catch (e) { if (!drawFrame._bErr) { drawFrame._bErr = 1; console.warn('[brevity]', e); } } }   // v12.0.40
         if (LUNCBattle.voice) { try { LUNCBattle.voice.update(); } catch (e) { if (!drawFrame._vErr) { drawFrame._vErr = 1; console.warn('[voice]', e); } } }
         if (LUNCBattle.baseInvasion) { try { LUNCBattle.baseInvasion.update(); } catch (e) { if (!drawFrame._invErr) { drawFrame._invErr = 1; console.warn('[invasion]', e); } } }
+      }
+      if (window.LUNCBattle && LUNCBattle.lightShafts && LUNCBattle.lightShafts.update) {   // v12.0.73 volumetric light shafts at night — after skyLight + baseInvasion so the beams match this frame's searchlight sweep
+        try { LUNCBattle.lightShafts.update(); } catch (e) { if (!drawFrame._lsErr) { drawFrame._lsErr = 1; console.warn('[light-shafts]', e); } }
       }
       // v11.3: Mini Nuke cinematic owns the camera while active (runs even while paused)
       if (window.LUNCBattle && LUNCBattle.cutscene && LUNCBattle.cutscene.isActive()) {
