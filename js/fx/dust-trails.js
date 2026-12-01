@@ -186,6 +186,8 @@
       var ramp = Math.min(1, P[o + 6] / 0.6);
       if (WD) { WD.drift(P[o + 1], _w); P[o] += _w.x * ramp * dt; P[o + 2] += _w.z * ramp * dt; w = Math.hypot(_w.x, _w.z); }
       P[o] += P[o + 3] * dt; P[o + 1] += P[o + 4] * dt; P[o + 2] += P[o + 5] * dt;
+      var kk = P[o + 6] / P[o + 7], gy = H(P[o], P[o + 2]) + (P[o + 8] + (P[o + 9] - P[o + 8]) * Math.sqrt(kk)) * 0.3;
+      if (P[o + 1] < gy) { P[o + 1] = gy; if (P[o + 4] < 0) P[o + 4] = 0; }   // dust rolls up a slope instead of sinking into it
       P[o + 10] += P[o + 11] * dt;
     }
     state.wind = +w.toFixed(2);
@@ -196,7 +198,7 @@
     for (var i = 0; i < alive; i++) {
       var o = i * STRIDE, k = P[o + 6] / P[o + 7], a0 = P[o + 12], tint = P[o + 13];
       var s = P[o + 8] + (P[o + 9] - P[o + 8]) * Math.sqrt(k);
-      pa[i * 3] = P[o]; pa[i * 3 + 1] = Math.max(P[o + 1], H(P[o], P[o + 2]) + s * 0.3); pa[i * 3 + 2] = P[o + 2];
+      pa[i * 3] = P[o]; pa[i * 3 + 1] = P[o + 1]; pa[i * 3 + 2] = P[o + 2];
       sa[i] = s; aa[i] = a0 * Math.min(1, k * 7) * Math.pow(1 - k, 1.6); ta[i] = clamp01(tint); ra[i] = P[o + 10];
     }
     geo.instanceCount = alive;
@@ -242,10 +244,11 @@
 
   LB.dustTrails = {
     version: 'v12.0.74', isEnabled: function () { return enabled && state.ready; }, update: update,
-    getState: function () { return Object.assign({}, state); },
+    getState: function () { state.alive = alive; return Object.assign({}, state); },
     _mesh: function () { return mesh; },
     // test hooks: a burst of n puffs at (x, z) (bypasses the emitters, still obeys the cap), and a step of the sim
-    _burst: function (x, z, n) { var c = 0; for (var i = 0; i < (n || 20); i++) if (spawn(x + (Math.random() - 0.5) * 4, H(x, z) + 0.5, z + (Math.random() - 0.5) * 4, 0, 0.6, 0, 3, 1, 4, 0.4, Math.random())) c++; return c; },
-    _particles: function () { var out = []; for (var i = 0; i < alive; i++) { var o = i * STRIDE; out.push({ x: P[o], y: P[o + 1], z: P[o + 2], age: P[o + 6], life: P[o + 7] }); } return out; }
+    // (tagged=true marks the puffs with tint −1 so a probe can follow exactly those; the shader clamps the tint)
+    _burst: function (x, z, n, tagged, life) { if (!state.ready) return 0; var c = 0; for (var i = 0; i < (n || 20); i++) if (spawn(x + (Math.random() - 0.5) * 4, H(x, z) + 0.5, z + (Math.random() - 0.5) * 4, 0, 0.6, 0, life || 3, 1, 4, 0.4, tagged ? -1 : Math.random())) c++; return c; },
+    _particles: function (tagged) { var out = []; for (var i = 0; i < alive; i++) { var o = i * STRIDE; if (tagged && P[o + 13] !== -1) continue; out.push({ x: P[o], y: P[o + 1], z: P[o + 2], age: P[o + 6], life: P[o + 7], s: P[o + 8] + (P[o + 9] - P[o + 8]) * Math.sqrt(P[o + 6] / P[o + 7]) }); } return out; }
   };
 })(window);

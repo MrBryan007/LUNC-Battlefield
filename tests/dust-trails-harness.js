@@ -12,8 +12,14 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await ctx.addInitScript(t => { try { localStorage.setItem('luncBattle.graphicsQuality', t); } catch (_) {} }, tier);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
     p.on('console', m => { const t = m.text(); if (/Shader Error|VALIDATE_STATUS|Program Info Log|dust-trails/i.test(t)) errs.push('console: ' + t.slice(0, 200)); });
+    await ctx.addInitScript(() => {
+      // wait for n rendered frames AND at least ms (SwiftShader HIGH can run well under 1 fps)
+      window.__frames = (n, ms) => new Promise(res => { let k = 0; const t0 = performance.now(), stop = t0 + 90000; const f = () => { k++; const now = performance.now(); if ((k >= n && now - t0 >= (ms || 0)) || now > stop) res(k); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      // drive a unit at ~v m/s (frame-time based) for n frames
+      window.__drive = (u, v, n) => new Promise(res => { let k = 0, last = performance.now(); const f = () => { const now = performance.now(), dt = Math.min(0.25, (now - last) / 1000); last = now; u.position.x += v * dt; if (++k >= n || now - t0 > 60000) res(k); else requestAnimationFrame(f); }; const t0 = performance.now(); requestAnimationFrame(f); });
+    });
     await p.goto(BASE + qs, { waitUntil: 'load', timeout: 120000 }); await p.waitForTimeout(14000);
-    const r = { name };
+    const r = { name }; const T0 = Date.now(); const lg = s => console.error(name, s, ((Date.now() - T0) / 1000).toFixed(1) + 's');
     r.init = await p.evaluate(() => { const D = LUNCBattle.dustTrails; return D ? { en: D.isEnabled(), st: D.getState(), mesh: !!LUNCBattle.engine.scene.getObjectByName('dustTrails') } : null; });
     if (r.init && r.init.en) {
       // dry noon, steady west wind; fly the camera to an MBT and drive it (nudge its position between frames) so it must raise dust
@@ -23,33 +29,31 @@ require('fs').mkdirSync(OUT, { recursive: true });
         const A = e.getArmies(), all = A.bulls.concat(A.bears), tank = all.find(u => (u.userData.utype != null ? u.userData.utype : u.userData.type) === 1 && !u.userData.wreckUntil && u.visible);
         if (!tank) return { err: 'no tank' };
         if (e.controls && e.controls.target) e.controls.target.set(tank.position.x, tank.position.y, tank.position.z);
-        const s0 = LB.dustTrails.getState().spawned; let steps = 0;
-        const iv = setInterval(() => { tank.position.x += 0.35; steps++; }, 50);
-        await new Promise(r => setTimeout(r, 6000)); clearInterval(iv);
+        await __frames(3);
+        const s0 = LB.dustTrails.getState().spawned; const steps = await __drive(tank, 5, 14);
         const st = LB.dustTrails.getState(), ps = LB.dustTrails._particles();
-        return { spawned: st.spawned - s0, alive: st.alive, cap: st.cap, dryness: st.dryness, light: st.light, steps, aboveGround: ps.every(q => q.y >= e.terrainHeight(q.x, q.z) - 0.05), wind: st.wind };
+        return { spawned: st.spawned - s0, alive: st.alive, cap: st.cap, dryness: st.dryness, light: st.light, steps, aboveGround: ps.every(q => q.y >= e.terrainHeight(q.x, q.z) + q.s * 0.3 - 0.05), wind: st.wind };
       });
       // wind drift: a burst in calm launch moves downwind (wind FROM 270 → blows toward +x)
-      r.drift = await p.evaluate(async () => {
-        const LB = LUNCBattle, D = LB.dustTrails, x = -20, z = -10; D._burst(x, z, 12);
-        const pick = () => D._particles().filter(q => Math.abs(q.z - z) < 30 && q.age < 3.2);
+      lg('r.drift'); r.drift = await p.evaluate(async () => {
+        const LB = LUNCBattle, D = LB.dustTrails, x = -20, z = -10; D._burst(x, z, 12, true, 30);
+        const pick = () => D._particles(true);
         const a = pick(), mx0 = a.reduce((s, q) => s + q.x, 0) / Math.max(1, a.length);
-        await new Promise(r => setTimeout(r, 2000));
+        await __frames(6, 2500);
         const b2 = pick(), mx1 = b2.reduce((s, q) => s + q.x, 0) / Math.max(1, b2.length);
         return { n0: a.length, n1: b2.length, dx: +(mx1 - mx0).toFixed(2) };
       });
-      await p.screenshot({ path: OUT + '/dust-' + name + '-dry.png' });
+      lg('await'); await p.screenshot({ path: OUT + '/dust-' + name + '-dry.png' });
       // rain: ground soaked → no new dust from the emitters
-      r.rain = await p.evaluate(async () => {
+      lg('r.rain'); r.rain = await p.evaluate(async () => {
         const LB = LUNCBattle; LB.v12extras.setWeather('rain'); if (LB.rainMud && LB.rainMud._set) LB.rainMud._set(1, 0.6, 0, 0.5);
-        await new Promise(r => setTimeout(r, 1200));
+        await __frames(4);
         const A = LB.engine.getArmies(), tank = A.bulls.concat(A.bears).find(u => (u.userData.utype != null ? u.userData.utype : u.userData.type) === 1 && !u.userData.wreckUntil && u.visible);
-        const s0 = LB.dustTrails.getState().spawned; const iv = setInterval(() => { tank.position.x += 0.35; }, 50);
-        await new Promise(r => setTimeout(r, 3000)); clearInterval(iv);
+        const s0 = LB.dustTrails.getState().spawned; await __drive(tank, 5, 12);
         const st = LB.dustTrails.getState(); return { spawned: st.spawned - s0, dryness: st.dryness, weather: st.weather };
       });
-      r.night = await p.evaluate(async () => { const LB = LUNCBattle; LB.v12extras.setWeather('clear'); LB.v12extras.setTimeLock(0.02); await new Promise(r => setTimeout(r, 2500)); return LB.dustTrails.getState().light; });
-      r.cap = await p.evaluate(() => { const D = LUNCBattle.dustTrails; for (let i = 0; i < 60; i++) D._burst(0, -10, 30); return { alive: D.getState().alive, cap: D.getState().cap }; });
+      lg('r.night'); r.night = await p.evaluate(async () => { const LB = LUNCBattle; LB.v12extras.setWeather('clear'); LB.v12extras.setTimeLock(0.02); await __frames(6, 1500); return LB.dustTrails.getState().light; });
+      lg('r.cap'); r.cap = await p.evaluate(() => { const D = LUNCBattle.dustTrails; for (let i = 0; i < 60; i++) D._burst(0, -10, 30); return { alive: D.getState().alive, cap: D.getState().cap }; });
       await p.evaluate(() => { LUNCBattle.v12extras.setTimeLock(null); if (LUNCBattle.wind && LUNCBattle.wind.force) LUNCBattle.wind.force(null, null); });
     }
     r.build = await p.evaluate(() => LUNCBattle.config.BUILD_META.version);
