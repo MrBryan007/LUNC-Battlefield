@@ -1,4 +1,4 @@
-/* LUNC Battlefield v12.0.74 — DUST TRAILS: dust kicked up by moving armour and rotor downwash
+/* LUNC Battlefield v12.0.75 — DUST TRAILS + DUST BLAST: dust kicked up by moving armour, rotor downwash and shell impacts
  * (realism checklist, FX: "dust kicked up by vehicles"; Motion: vehicles read as heavy machines on dry ground).
  *
  * Cosmetic only (game/visual layer). Never touches market data, the price→X mapping, the frontline math, army counts,
@@ -155,11 +155,11 @@
     var ring = Math.round((5 + 5 * pw) * cap.blast * dry), up = Math.round((2 + 3 * pw) * cap.blast * dry);
     for (var i = 0; i < ring; i++) {
       var a = (i / ring) * 6.283 + Math.random() * 0.5, sp = (3.2 + Math.random() * 2.6) * (0.7 + 0.3 * pw), ca = Math.cos(a), sa = Math.sin(a);
-      if (spawn(x + ca * 0.8, gy + 0.3, z + sa * 0.8, ca * sp, 0.25 + Math.random() * 0.4, sa * sp, 1.8 + Math.random() * 1.4, 0.9 + 0.3 * pw, 3.4 + 1.6 * pw, 0.42, 0.2 + Math.random() * 0.6)) n++;
+      if (spawn(x + ca * 0.8, gy + (0.9 + 0.3 * pw) * 0.3 + 0.05, z + sa * 0.8, ca * sp, 0.25 + Math.random() * 0.4, sa * sp, 1.8 + Math.random() * 1.4, 0.9 + 0.3 * pw, 3.4 + 1.6 * pw, 0.42, 0.2 + Math.random() * 0.6)) n++;
     }
     for (var j = 0; j < up; j++) {
       var a2 = Math.random() * 6.283, r = Math.random() * 0.9;
-      if (spawn(x + Math.cos(a2) * r, gy + 0.5, z + Math.sin(a2) * r, Math.cos(a2) * 0.6, (1.6 + Math.random() * 1.6) * (0.7 + 0.3 * pw), Math.sin(a2) * 0.6, 2.6 + Math.random() * 1.8, 1.1 + 0.4 * pw, 4.2 + 2 * pw, 0.5, 0.3 + Math.random() * 0.5)) n++;
+      if (spawn(x + Math.cos(a2) * r, gy + (1.1 + 0.4 * pw) * 0.3 + 0.05, z + Math.sin(a2) * r, Math.cos(a2) * 0.6, (1.6 + Math.random() * 1.6) * (0.7 + 0.3 * pw), Math.sin(a2) * 0.6, 2.6 + Math.random() * 1.8, 1.1 + 0.4 * pw, 4.2 + 2 * pw, 0.5, 0.3 + Math.random() * 0.5)) n++;
     }
     state.blasts++; state.blastPuffs += n;
     return n;
@@ -267,7 +267,7 @@
   }
 
   LB.dustTrails = {
-    version: 'v12.0.74', isEnabled: function () { return enabled && state.ready; }, update: update, blast: blast,
+    version: 'v12.0.75', isEnabled: function () { return enabled && state.ready; }, update: update, blast: blast,
     getState: function () { state.alive = alive; return Object.assign({}, state); },
     _mesh: function () { return mesh; },
     // test hooks: a burst of n puffs at (x, z) (bypasses the emitters, still obeys the cap), and a step of the sim
