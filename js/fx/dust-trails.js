@@ -22,10 +22,10 @@
   var enabled = qs.get('dust') !== '0' && qs.get('realism') !== '0';
 
   var CAPS = {
-    LOW: { n: 140, near: 80, rate: 2.2, heli: 7, emitters: 10 },
-    MEDIUM: { n: 320, near: 115, rate: 4, heli: 12, emitters: 18 },
-    HIGH: { n: 520, near: 150, rate: 5.5, heli: 16, emitters: 26 },
-    ULTRA: { n: 720, near: 190, rate: 7, heli: 20, emitters: 34 }
+    LOW: { blast: 0.5, blastMax: 2, n: 140, near: 80, rate: 2.2, heli: 7, emitters: 10 },
+    MEDIUM: { blast: 0.8, blastMax: 4, n: 320, near: 115, rate: 4, heli: 12, emitters: 18 },
+    HIGH: { blast: 1, blastMax: 6, n: 520, near: 150, rate: 5.5, heli: 16, emitters: 26 },
+    ULTRA: { blast: 1.3, blastMax: 8, n: 720, near: 190, rate: 7, heli: 20, emitters: 34 }
   };
   // per unit type: half track gauge, rear offset (m, before unit scale), puff size
   var KIND = { 1: { half: 1.05, rear: 1.9, size: 1.0 }, 2: { half: 0.85, rear: 1.7, size: 0.85 } };
@@ -34,7 +34,7 @@
 
   var THREE = null, mesh = null, geo = null, mat = null, capT = '', cap = CAPS.HIGH, last = 0, tierAcc = 0, uiAcc = 0;
   var P = null, alive = 0, aPos = null, aSize = null, aAlpha = null, aTint = null, aRot = null;
-  var state = { enabled: enabled, ready: false, tier: '', cap: 0, alive: 0, spawned: 0, ground: 0, heli: 0, dryness: 1, weather: 'clear', light: 1, wind: 0 };
+  var state = { enabled: enabled, ready: false, tier: '', cap: 0, alive: 0, spawned: 0, ground: 0, heli: 0, blasts: 0, blastPuffs: 0, dryness: 1, weather: 'clear', light: 1, wind: 0 };
   var _w = { x: 0, z: 0 }, _lc = null;
   var STRIDE = 14;   // x y z vx vy vz age life s0 s1 rot rotv a0 tint
 
@@ -141,6 +141,30 @@
     return true;
   }
 
+
+  // Shell / bomb / mortar impacts on dry ground throw up a low, fast dust ring and a rising billow (v12.0.75).
+  // Heavier blasts throw more; capped per frame and per tier; same dryness / wind / light rules as the trails.
+  var blastBudget = 0;
+  function blast(x, z, power, kind) {
+    if (!enabled || !state.ready || kind === 'burn' || z > SHORE_Z - 2) return 0;
+    var dry = state.dryness; if (!(dry > 0.05) || blastBudget <= 0) return 0;
+    var e = E(), f = e.controls && e.controls.target ? e.controls.target : e.camera.position, dx = x - f.x, dz = z - f.z;
+    if (dx * dx + dz * dz > cap.near * cap.near) return 0;
+    blastBudget--;
+    var pw = Math.max(0.3, Math.min(3, power || 1)) * (kind === 'bomb' ? 1.5 : 1), gy = H(x, z), n = 0;
+    var ring = Math.round((5 + 5 * pw) * cap.blast * dry), up = Math.round((2 + 3 * pw) * cap.blast * dry);
+    for (var i = 0; i < ring; i++) {
+      var a = (i / ring) * 6.283 + Math.random() * 0.5, sp = (3.2 + Math.random() * 2.6) * (0.7 + 0.3 * pw), ca = Math.cos(a), sa = Math.sin(a);
+      if (spawn(x + ca * 0.8, gy + 0.3, z + sa * 0.8, ca * sp, 0.25 + Math.random() * 0.4, sa * sp, 1.8 + Math.random() * 1.4, 0.9 + 0.3 * pw, 3.4 + 1.6 * pw, 0.42, 0.2 + Math.random() * 0.6)) n++;
+    }
+    for (var j = 0; j < up; j++) {
+      var a2 = Math.random() * 6.283, r = Math.random() * 0.9;
+      if (spawn(x + Math.cos(a2) * r, gy + 0.5, z + Math.sin(a2) * r, Math.cos(a2) * 0.6, (1.6 + Math.random() * 1.6) * (0.7 + 0.3 * pw), Math.sin(a2) * 0.6, 2.6 + Math.random() * 1.8, 1.1 + 0.4 * pw, 4.2 + 2 * pw, 0.5, 0.3 + Math.random() * 0.5)) n++;
+    }
+    state.blasts++; state.blastPuffs += n;
+    return n;
+  }
+
   function emitGround(u, K, v, dt, dry) {
     var ud = u.userData, p = u.position, sc = u.scale.x || 1;
     var want = cap.rate * clamp01((v - MIN_V) / 4) * dry * dt + (ud._dustAcc || 0);
@@ -214,7 +238,7 @@
     if (e.isPaused && e.isPaused()) return;
     tierAcc += dt; if (tierAcc > 2) { tierAcc = 0; var t = tierName(); if (t !== capT) alloc(t); }
     var dry = dryness(); state.dryness = +dry.toFixed(3);
-    state.ground = 0; state.heli = 0;
+    state.ground = 0; state.heli = 0; blastBudget = cap.blastMax;
     if (dt > 0) {
       var A = e.getArmies(), f = e.controls && e.controls.target ? e.controls.target : e.camera.position, near2 = cap.near * cap.near, budget = cap.emitters;
       [A.bulls, A.bears].forEach(function (list) {
@@ -243,7 +267,7 @@
   }
 
   LB.dustTrails = {
-    version: 'v12.0.74', isEnabled: function () { return enabled && state.ready; }, update: update,
+    version: 'v12.0.74', isEnabled: function () { return enabled && state.ready; }, update: update, blast: blast,
     getState: function () { state.alive = alive; return Object.assign({}, state); },
     _mesh: function () { return mesh; },
     // test hooks: a burst of n puffs at (x, z) (bypasses the emitters, still obeys the cap), and a step of the sim

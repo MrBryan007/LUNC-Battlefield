@@ -750,6 +750,7 @@
       const qm = qMul();
 
       if (!beginExplosionSlot()) return;
+      try { const dt = window.LUNCBattle && window.LUNCBattle.dustTrails; if (dt && dt.blast) dt.blast(x, z, power, kind); } catch (_) {}
 
       const y = terrainHeight(x, z) + 0.22;
       const palette = isBurn
