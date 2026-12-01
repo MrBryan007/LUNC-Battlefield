@@ -273,6 +273,9 @@
         if (LUNCBattle.voice) { try { LUNCBattle.voice.update(); } catch (e) { if (!drawFrame._vErr) { drawFrame._vErr = 1; console.warn('[voice]', e); } } }
         if (LUNCBattle.baseInvasion) { try { LUNCBattle.baseInvasion.update(); } catch (e) { if (!drawFrame._invErr) { drawFrame._invErr = 1; console.warn('[invasion]', e); } } }
       }
+      if (window.LUNCBattle && LUNCBattle.dustTrails && LUNCBattle.dustTrails.update) {   // v12.0.74 dust off moving armour + rotor downwash (after wind / rain-mud)
+        try { LUNCBattle.dustTrails.update(); } catch (e) { if (!drawFrame._dtErr) { drawFrame._dtErr = 1; console.warn('[dust-trails]', e); } }
+      }
       if (window.LUNCBattle && LUNCBattle.lightShafts && LUNCBattle.lightShafts.update) {   // v12.0.73 volumetric light shafts at night — after skyLight + baseInvasion so the beams match this frame's searchlight sweep
         try { LUNCBattle.lightShafts.update(); } catch (e) { if (!drawFrame._lsErr) { drawFrame._lsErr = 1; console.warn('[light-shafts]', e); } }
       }
