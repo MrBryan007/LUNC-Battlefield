@@ -90,7 +90,7 @@
   const BUILD = Object.freeze({
     version: 'v12.0.74',
     codename: 'DUST TRAILS',
-    date: '2026-11-30'
+    date: '2026-12-01'
   });
 
   const config = {
