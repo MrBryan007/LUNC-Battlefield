@@ -923,6 +923,9 @@
       } else if (kind === 'bomb') {
         muzzleFlash(from.x, y0, mz, 0xffcc88, 0.3, { life: 0.04 });
       }
+      if (kind === 'shell' || kind === 'arty' || kind === 'rocket') {
+        try { const dtr = window.LUNCBattle && window.LUNCBattle.dustTrails; if (dtr && dtr.muzzle) dtr.muzzle(from.x, y0, mz, mesh.userData.tx, mesh.userData.tz, kind); } catch (_) {}
+      }
 
       return mesh;
     }
