@@ -14,6 +14,7 @@
  *  - Lit by the v12.0.51 sun path: bright tan at noon, warm at golden hour, dim blue-grey at night; scene fog applies.
  *  - One InstancedMesh of camera-facing billboards (one draw call, CPU particles, no lights, no shadow map), capped per
  *    tier (LOW / phones 140 … ULTRA 720) and only within a tier radius of the camera focus.
+ *  - Bullet strikes (v12.0.77): small-arms rounds landing on dry ground kick a small dirt spurt along their travel; ?spurts=0 turns just this off.
  *  - Guns firing on dry ground (v12.0.76): MBT main guns raise a dust fan ahead of the muzzle, howitzers add a ground
  *    slap ring, rocket launchers a backblast cone behind. Ground launches only; ?muzzledust=0 turns just this off.
  * Kill switch: ?dust=0 (also off with ?realism=0). API: LUNCBattle.dustTrails.getState().
