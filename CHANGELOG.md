@@ -1,5 +1,13 @@
 # Changelog
 
+## v12.0.76 — MUZZLE BLAST: gun and rocket blast dust on dry ground (2026-12-03, AI build; WIP from 12/02 cycle 2)
+- From the realism checklist (FX and Combat). Tank guns, howitzers and rocket launchers only showed a flash and a smoke puff; on dry ground real guns throw dust off the ground ahead of the muzzle and rockets kick a backblast cone behind.
+- `js/fx/dust-trails.js` gains `muzzle(x, y, z, tx, tz, kind)`, called from one guarded hook in `effects.fireWeapon`: MBT shells raise a forward dust cloud, howitzers more plus a ground-slap ring, rocket launchers a backblast behind. Shares the pooled puffs, SIMULATED wind, dryness, light and tier caps; ground launches only, none at sea, in rain, for tracers or aircraft; per-frame budget per tier; near the camera focus only.
+- Kill switches `?muzzledust=0` and `?dust=0` (also off with `?realism=0`). Game layer only: no change to market data, the market-driven front, data-truth labels, Moon Shot, Commander, v11.4 HUD/dock, Hide UI, quality tiers or other flags.
+- New `tests/muzzle-dust-harness.js`; loads probe gains `?muzzledust=0`; stabilization-smoke checks the hook wiring.
+- Tests 12/03: node --check on all JS; p0-hardening, progression-persist, stabilization-smoke, browser XSS regression ALL PASS; muzzle-dust, dust-blast, dust-trails harnesses PASS; 28 headless loads (HIGH/MEDIUM/LOW/iPhone 390x844 + 24 kill-switch loads): 0 page errors, 0 shader errors.
+- Build hours (real timestamps, 12/03 cycle 1): planning 2026-12-03T06:04:10-08:00-06:04:46, building 06:04:46-06:04:48, testing 2026-12-03T06:04:53-08:00-06:44:53 PT, deploying after. Day total vs the 2-4 h target: see the last entry of the day.
+
 ## v12.0.75 — DUST BLAST: shell and bomb impacts throw up a dust ring and billow on dry ground (2026-12-02, AI build; WIP from 12/01 cycle 2)
 - From the realism checklist (FX: layered explosions; Terrain). v12.0.74 gave moving armour and rotors dust, but shell, mortar and bomb impacts on dry ground still only showed flash, fireball and smoke: no low, fast ground-hugging dust ring and no brown billow rising from the crater.
 - `js/fx/dust-trails.js` gains `blast(x, z, power, kind)`, called from one guarded hook in `effects.explosion`: a radial ring of fast low puffs plus a rising billow, sized by blast power (bombs 1.5x), sharing the trail pool, so it drifts with the SIMULATED wind, needs dry ground (none in rain, none at sea, none for burn FX), dims at night and rolls up slopes. Per-frame blast budget per tier (LOW/phones 2, MEDIUM 4, HIGH 6, ULTRA 8) and only near the camera focus. Fixed the spawn height so puffs never start below ground.
