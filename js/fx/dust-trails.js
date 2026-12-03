@@ -1,4 +1,5 @@
-/* LUNC Battlefield v12.0.75 — DUST TRAILS + DUST BLAST: dust kicked up by moving armour, rotor downwash and shell impacts
+/* LUNC Battlefield v12.0.76 — DUST TRAILS + DUST BLAST + MUZZLE BLAST: dust kicked up by moving armour, rotor downwash,
+ * shell impacts and gun / rocket blast
  * (realism checklist, FX: "dust kicked up by vehicles"; Motion: vehicles read as heavy machines on dry ground).
  *
  * Cosmetic only (game/visual layer). Never touches market data, the price→X mapping, the frontline math, army counts,
@@ -13,6 +14,8 @@
  *  - Lit by the v12.0.51 sun path: bright tan at noon, warm at golden hour, dim blue-grey at night; scene fog applies.
  *  - One InstancedMesh of camera-facing billboards (one draw call, CPU particles, no lights, no shadow map), capped per
  *    tier (LOW / phones 140 … ULTRA 720) and only within a tier radius of the camera focus.
+ *  - Guns firing on dry ground (v12.0.76): MBT main guns raise a dust fan ahead of the muzzle, howitzers add a ground
+ *    slap ring, rocket launchers a backblast cone behind. Ground launches only; ?muzzledust=0 turns just this off.
  * Kill switch: ?dust=0 (also off with ?realism=0). API: LUNCBattle.dustTrails.getState().
  */
 (function (global) {
@@ -20,6 +23,7 @@
   var LB = global.LUNCBattle = global.LUNCBattle || {};
   var qs; try { qs = new URLSearchParams(global.location.search); } catch (_) { qs = { get: function () { return null; } }; }
   var enabled = qs.get('dust') !== '0' && qs.get('realism') !== '0';
+  var muzzleOn = qs.get('muzzledust') !== '0';
 
   var CAPS = {
     LOW: { blast: 0.5, blastMax: 2, n: 140, near: 80, rate: 2.2, heli: 7, emitters: 10 },
@@ -34,7 +38,7 @@
 
   var THREE = null, mesh = null, geo = null, mat = null, capT = '', cap = CAPS.HIGH, last = 0, tierAcc = 0, uiAcc = 0;
   var P = null, alive = 0, aPos = null, aSize = null, aAlpha = null, aTint = null, aRot = null;
-  var state = { enabled: enabled, ready: false, tier: '', cap: 0, alive: 0, spawned: 0, ground: 0, heli: 0, blasts: 0, blastPuffs: 0, dryness: 1, weather: 'clear', light: 1, wind: 0 };
+  var state = { enabled: enabled, ready: false, tier: '', cap: 0, alive: 0, spawned: 0, ground: 0, heli: 0, blasts: 0, blastPuffs: 0, muzzleOn: muzzleOn, muzzles: 0, muzzlePuffs: 0, muzzleSkipped: 0, dryness: 1, weather: 'clear', light: 1, wind: 0 };
   var _w = { x: 0, z: 0 }, _lc = null;
   var STRIDE = 14;   // x y z vx vy vz age life s0 s1 rot rotv a0 tint
 
@@ -165,6 +169,43 @@
     return n;
   }
 
+  // Gun blast on dry ground (v12.0.76 MUZZLE BLAST): an MBT main gun throws a low fan of dust ahead of the muzzle
+  // (the obscuration tank crews fight on dry terrain), a howitzer also slaps the ground all round the gun, and a rocket
+  // launcher kicks a backblast cone out behind. Ground launches only (muzzle < 3.5 m above terrain), never at sea, same
+  // dryness / wind / light / tier rules as the trails, plus its own per-frame budget. ?muzzledust=0 turns just this off.
+  var muzzleBudget = 0, MUZZLE_KINDS = { shell: 1, arty: 1, rocket: 1 };
+  function muzzle(x, y, z, tx, tz, kind) {
+    if (!enabled || !muzzleOn || !state.ready || !MUZZLE_KINDS[kind] || z > SHORE_Z - 2) return 0;
+    var dry = state.dryness, gy = H(x, z);
+    if (!(dry > 0.05) || !(y - gy < 3.5) || muzzleBudget <= 0) { state.muzzleSkipped++; return 0; }
+    var e = E(), f = e.controls && e.controls.target ? e.controls.target : e.camera.position, fx = x - f.x, fz = z - f.z;
+    if (fx * fx + fz * fz > cap.near * cap.near) { state.muzzleSkipped++; return 0; }
+    muzzleBudget--;
+    var dx = tx - x, dz = tz - z, L = Math.hypot(dx, dz);
+    if (!(L > 0.01)) { dx = 1; dz = 0; L = 1; }
+    dx /= L; dz /= L;
+    var rear = kind === 'rocket', dir = rear ? -1 : 1, ax = dx * dir, az = dz * dir, n = 0, k = cap.blast * dry;
+    var big = kind === 'arty' ? 1.6 : kind === 'rocket' ? 1.15 : 1;
+    var cone = Math.round((4 + 4 * big) * k), spread = rear ? 0.45 : 0.6;
+    for (var i = 0; i < cone; i++) {
+      var a = (Math.random() - 0.5) * 2 * spread, ca = Math.cos(a), sa = Math.sin(a);
+      var vx = ax * ca - az * sa, vz = az * ca + ax * sa, off = (rear ? 0.6 : 1.4) + Math.random() * 1.8 * big, sp = (4 + Math.random() * 4) * big;
+      var px = x + vx * off, pz = z + vz * off;
+      if (pz > SHORE_Z) continue;
+      if (spawn(px, H(px, pz) + 0.25 + 0.15 * big, pz, vx * sp, 0.3 + Math.random() * 0.5, vz * sp, 1.6 + Math.random() * 1.4 * big, 0.8 * big, (3 + 1.6 * Math.random()) * big, 0.4, 0.15 + Math.random() * 0.6)) n++;
+    }
+    if (kind === 'arty') {   // ground slap: the blast wave hits the ground all round the gun
+      var ring = Math.round(7 * k);
+      for (var j = 0; j < ring; j++) {
+        var b = (j / Math.max(1, ring)) * 6.283 + Math.random() * 0.4, cb = Math.cos(b), sb = Math.sin(b), rx = x + cb * 1.2, rz = z + sb * 1.2;
+        if (rz > SHORE_Z) continue;
+        if (spawn(rx, H(rx, rz) + 0.3, rz, cb * (2.6 + Math.random() * 1.6), 0.25 + Math.random() * 0.35, sb * (2.6 + Math.random() * 1.6), 1.5 + Math.random(), 1.0, 3.6, 0.34, 0.3 + Math.random() * 0.5)) n++;
+      }
+    }
+    state.muzzles++; state.muzzlePuffs += n;
+    return n;
+  }
+
   function emitGround(u, K, v, dt, dry) {
     var ud = u.userData, p = u.position, sc = u.scale.x || 1;
     var want = cap.rate * clamp01((v - MIN_V) / 4) * dry * dt + (ud._dustAcc || 0);
@@ -238,7 +279,7 @@
     if (e.isPaused && e.isPaused()) return;
     tierAcc += dt; if (tierAcc > 2) { tierAcc = 0; var t = tierName(); if (t !== capT) alloc(t); }
     var dry = dryness(); state.dryness = +dry.toFixed(3);
-    state.ground = 0; state.heli = 0; blastBudget = cap.blastMax;
+    state.ground = 0; state.heli = 0; blastBudget = cap.blastMax; muzzleBudget = cap.blastMax + 2;
     if (dt > 0) {
       var A = e.getArmies(), f = e.controls && e.controls.target ? e.controls.target : e.camera.position, near2 = cap.near * cap.near, budget = cap.emitters;
       [A.bulls, A.bears].forEach(function (list) {
@@ -267,7 +308,7 @@
   }
 
   LB.dustTrails = {
-    version: 'v12.0.75', isEnabled: function () { return enabled && state.ready; }, update: update, blast: blast,
+    version: 'v12.0.76', isEnabled: function () { return enabled && state.ready; }, update: update, blast: blast, muzzle: muzzle,
     getState: function () { state.alive = alive; return Object.assign({}, state); },
     _mesh: function () { return mesh; },
     // test hooks: a burst of n puffs at (x, z) (bypasses the emitters, still obeys the cap), and a step of the sim
