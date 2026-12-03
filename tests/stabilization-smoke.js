@@ -82,8 +82,9 @@ const checks = [
   ['light shafts wired', read('js/fx/light-shafts.js').includes("get('shafts') !== '0'") && read('js/fx/light-shafts.js').includes('function nightLevel(') && read('js/battle-engine.js').includes('LUNCBattle.lightShafts.update()') && read('index.html').includes('js/fx/light-shafts.js') && read('js/fx/sky-light.js').includes('_masts:') && read('js/fx/revetments.js').includes('_floods:') && read('js/theaters/base-invasion.js').includes('_searchlights:')],
   ['dust trails wired', read('js/fx/dust-trails.js').includes("get('dust') !== '0'") && read('js/fx/dust-trails.js').includes('function dryness(') && read('js/battle-engine.js').includes('LUNCBattle.dustTrails.update()') && read('index.html').includes('js/fx/dust-trails.js')],
   ['dust blast wired', read('js/fx/dust-trails.js').includes('function blast(') && read('js/effects.js').includes('dt.blast(x, z, power, kind)')],
+  ['bullet strikes wired', read('js/fx/dust-trails.js').includes('function spurt(') && read('js/fx/dust-trails.js').includes("get('spurts') !== '0'") && read('js/effects.js').includes('dtr.spurt(x, z, impactDir.x, impactDir.z)')],
   ['muzzle dust wired', read('js/fx/dust-trails.js').includes('function muzzle(') && read('js/fx/dust-trails.js').includes("get('muzzledust') !== '0'") && read('js/effects.js').includes('dtr.muzzle(from.x, y0, mz')],
-  ['loadBuild aligned', index.includes('id="loadBuild">v12.0.76')],
+  ['loadBuild aligned', index.includes('id="loadBuild">v12.0.77')],
   ['ground wired', index.includes('fx/ground.js') && index.indexOf('fx/ground.js') < index.indexOf('fx/roads.js') && read('js/fx/roads.js').includes('LB.groundY') && read('js/fx/sky-light.js').includes('LB.groundY') && read('js/theaters/theaters.js').includes('LB.groundY(x, vz)')]
 ];
 
