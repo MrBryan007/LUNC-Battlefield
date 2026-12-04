@@ -223,7 +223,8 @@
     var gy = H(x, z), n = 0, cnt = Math.max(1, Math.round((2 + Math.random() * 2) * Math.min(1, cap.blast + 0.3) * (0.5 + 0.5 * dry)));
     for (var i = 0; i < cnt; i++) {
       var sp = 0.8 + Math.random() * 1.6, a = (Math.random() - 0.5) * 1.2, ca = Math.cos(a), sa = Math.sin(a);
-      if (spawn(x + (Math.random() - 0.5) * 0.3, gy + 0.12, z + (Math.random() - 0.5) * 0.3, (fx * ca - fz * sa) * sp * 0.6 + (Math.random() - 0.5) * 0.8, 0.9 + Math.random() * 1.1, (fz * ca + fx * sa) * sp * 0.6 + (Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.7, 0.18, 0.7 + Math.random() * 0.5, 0.34, 0.2 + Math.random() * 0.6)) n++;
+      var off = 0.12 + Math.random() * 0.3;   // dirt leaves the strike point downrange of the round
+      if (spawn(x + fx * off + (Math.random() - 0.5) * 0.2, gy + 0.12, z + fz * off + (Math.random() - 0.5) * 0.2, (fx * ca - fz * sa) * sp * 0.6 + (Math.random() - 0.5) * 0.8, 0.9 + Math.random() * 1.1, (fz * ca + fx * sa) * sp * 0.6 + (Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.7, 0.18, 0.7 + Math.random() * 0.5, 0.34, 0.2 + Math.random() * 0.6)) n++;
     }
     state.spurts++; state.spurtPuffs += n;
     return n;
@@ -338,5 +339,6 @@
     // (tagged=true marks the puffs with tint −1 so a probe can follow exactly those; the shader clamps the tint)
     _burst: function (x, z, n, tagged, life) { if (!state.ready) return 0; var c = 0; for (var i = 0; i < (n || 20); i++) if (spawn(x + (Math.random() - 0.5) * 4, H(x, z) + 0.5, z + (Math.random() - 0.5) * 4, 0, 0.6, 0, life || 3, 1, 4, 0.4, tagged ? -1 : Math.random())) c++; return c; },
     _particles: function (tagged) { var out = []; for (var i = 0; i < alive; i++) { var o = i * STRIDE; if (tagged && P[o + 13] !== -1) continue; out.push({ x: P[o], y: P[o + 1], z: P[o + 2], age: P[o + 6], life: P[o + 7], s: P[o + 8] + (P[o + 9] - P[o + 8]) * Math.sqrt(P[o + 6] / P[o + 7]) }); } return out; }
+    , _refillSpurts: function () { spurtBudget = cap.spurt; }
   };
 })(window);
