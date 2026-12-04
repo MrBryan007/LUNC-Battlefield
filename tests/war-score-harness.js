@@ -1,0 +1,74 @@
+// WAR SCORE probe (v12.0.78): adaptive music layers. After the iOS-style unlock tap the score runs on the sfx bus;
+// the intensity state machine climbs CALM → TENSION → COMBAT → CLIMAX and fades stems in; phones/LOW keep two stems;
+// ALARM / IMPACT / ADVANCE stingers; ducking under radio; mute, the "Adaptive music" checkbox and the Music slider apply;
+// the old drone stays silent; ?music=0 = the old v12 drone. 0 page errors.
+const { chromium } = require('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core');
+const BASE = process.env.BASE || 'http://127.0.0.1:8765/index.html';
+const OUT = process.env.OUT || '/workspace/lunc-shots-2026-12-04';
+require('fs').mkdirSync(OUT, { recursive: true });
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const fails = [], out = {};
+  const runs = [['med', 'MEDIUM', '?play=1', false], ['high', 'HIGH', '?play=1', false], ['phone', 'LOW', '?play=1', true], ['off', 'MEDIUM', '?play=1&music=0', false]];
+  const only = (process.env.RUNS || '').split(',').filter(Boolean);
+  for (const [name, tier, qs, mob] of runs) {
+    if (only.length && !only.includes(name)) { out[name] = null; continue; }
+    const ctx = await b.newContext(mob ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } });
+    await ctx.addInitScript(t => { try { localStorage.setItem('luncBattle.graphicsQuality', t); localStorage.setItem('luncBattle.muted', '0'); } catch (_) {} }, tier);
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+    p.on('console', m => { const t = m.text(); if (/war-score|Shader Error/i.test(t)) errs.push('console: ' + t.slice(0, 200)); });
+    await p.goto(BASE + qs, { waitUntil: 'load', timeout: 120000 }); await p.waitForTimeout(12000);
+    await p.keyboard.down('Shift'); await p.keyboard.up('Shift');   // user gesture → sfx unlock (iOS rule)
+    await p.evaluate(() => { try { LUNCBattle.sfx.setMuted(false); } catch (_) {} });
+    await p.waitForTimeout(3000);
+    const r = { name };
+    const st = () => p.evaluate(() => LUNCBattle.warScore ? LUNCBattle.warScore.getState() : null);
+    r.build = await p.evaluate(() => LUNCBattle.config.BUILD_META.version);
+    r.drone = await p.evaluate(() => LUNCBattle.sfx.musicLevel ? LUNCBattle.sfx.musicLevel() : -1);
+    if (name === 'off') {
+      r.ws = await p.evaluate(() => !!(LUNCBattle.warScore && LUNCBattle.warScore.isEnabled()));
+      r.slider = await p.evaluate(() => !!document.getElementById('wsVol'));
+      r.errs = errs; out[name] = r; await ctx.close(); continue;
+    }
+    r.s0 = await st();
+    await p.evaluate(() => LUNCBattle.warScore._energy(0.5)); await p.waitForTimeout(3500); r.s1 = await st();
+    await p.evaluate(() => LUNCBattle.warScore._energy(0.97)); await p.waitForTimeout(4000); r.s2 = await st();
+    r.alarm = await p.evaluate(() => { LUNCBattle.warScore._resetStinger(); return LUNCBattle.warScore.event('alarm'); });
+    await p.evaluate(() => LUNCBattle.warScore._energy(0)); await p.waitForTimeout(1000); r.s3 = await st();
+    r.duck = await p.evaluate(async () => { LUNCBattle.sfx.radio(); await new Promise(res => setTimeout(res, 700)); return LUNCBattle.warScore.getState(); });
+    r.mute = await p.evaluate(async () => { LUNCBattle.sfx.setMuted(true); await new Promise(res => setTimeout(res, 400)); const s = LUNCBattle.warScore.getState(); LUNCBattle.sfx.setMuted(false); return s.busTarget; });
+    r.opt = await p.evaluate(async () => { const c = document.getElementById('v12Music'); if (!c) return 'nobox'; c.click(); await new Promise(res => setTimeout(res, 400)); const s = LUNCBattle.warScore.getState(); c.click(); return { t: s.busTarget, on: s.optOn }; });
+    r.vol = await p.evaluate(() => { const el = document.getElementById('wsVol'); if (!el) return null; LUNCBattle.warScore.setMusicVolume(0.35); return { el: +el.value, saved: localStorage.getItem('luncBattle.musicVolume'), target: LUNCBattle.warScore.getState().busTarget }; });
+    if (name === 'med') {
+      await p.evaluate(() => { if (LUNCBattle.dock) LUNCBattle.dock.open('settings'); const w = document.querySelector('.war-score'); if (w) w.scrollIntoView({ block: 'center' }); });
+      await p.waitForTimeout(800); await p.screenshot({ path: OUT + '/war-score-settings.png' });
+    }
+    if (name === 'phone') { await p.evaluate(() => { if (LUNCBattle.dock) LUNCBattle.dock.open('settings'); const w = document.querySelector('.war-score'); if (w) w.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(800); await p.screenshot({ path: OUT + '/war-score-phone.png' }); }
+    r.errs = errs; out[name] = r; await ctx.close();
+  }
+  await b.close(); console.log(JSON.stringify(out, null, 1));
+  for (const k of ['med', 'high', 'phone']) {
+    if (!out[k]) continue;
+    const R = out[k], lo = k === 'phone';
+    if (R.build !== 'v12.0.78') fails.push(k + ': build ' + R.build);
+    if (!R.s0 || !R.s0.running) { fails.push(k + ': score not running ' + JSON.stringify(R.s0)); continue; }
+    if (R.s0.state !== 'CALM') fails.push(k + ': start state ' + R.s0.state);
+    if (!(R.s0.stems.pad > 0.005)) fails.push(k + ': no pad');
+    if (!(R.s1.notes > R.s0.notes)) fails.push(k + ': no notes scheduled');
+    if (R.s1.state !== 'COMBAT') fails.push(k + ': energy .5 state ' + R.s1.state);
+    if (!(R.s1.stems.drums > 0.02)) fails.push(k + ': drums not in at COMBAT');
+    if (R.s2.state !== 'CLIMAX') fails.push(k + ': energy .97 state ' + R.s2.state);
+    if (R.s2.bpm !== 116) fails.push(k + ': climax bpm ' + R.s2.bpm);
+    if (lo) { if (R.s2.stems.brass > 0.001 || R.s2.stems.ost > 0.001) fails.push(k + ': phone runs >2 stems'); }
+    else { if (!(R.s2.stems.brass > 0.01 && R.s2.stems.ost > 0.01)) fails.push(k + ': brass/ostinato missing at CLIMAX'); }
+    if (R.alarm !== true || R.s3.stingers.ALARM < 1 || R.s3.hold !== 'COMBAT' || R.s3.state === 'CALM') fails.push(k + ': alarm stinger/hold ' + JSON.stringify([R.alarm, R.s3.hold, R.s3.state]));
+    if (!R.duck.ducked || !(R.duck.duck < 0.8)) fails.push(k + ': no duck under radio ' + R.duck.duck);
+    if (R.mute !== 0) fails.push(k + ': mute bus ' + R.mute);
+    if (!R.opt || R.opt.t !== 0 || R.opt.on !== false) fails.push(k + ': music checkbox ignored ' + JSON.stringify(R.opt));
+    if (!R.vol || Math.abs(R.vol.el - 0.35) > 0.01 || R.vol.saved !== '0.35' || Math.abs(R.vol.target - 0.35) > 0.01) fails.push(k + ': music volume ' + JSON.stringify(R.vol));
+    if (R.drone !== 0) fails.push(k + ': old drone still audible ' + R.drone);
+  }
+  if (out.off) { if (out.off.ws || out.off.slider) fails.push('off: war score still on'); if (!(out.off.drone > 0)) fails.push('off: old drone missing ' + out.off.drone); }
+  for (const k in out) if (out[k] && out[k].errs.length) fails.push(k + ': errors ' + out[k].errs.join(' | '));
+  console.log(fails.length ? 'WAR SCORE PROBE FAIL ' + fails.join('; ') : 'WAR SCORE PROBE PASS'); process.exit(fails.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
