@@ -2,7 +2,7 @@
 // round's travel); none at sea or in rain; per-frame budget respected; real tracer rounds trigger it; ?spurts=0 / ?dust=0 = none.
 const { chromium } = require('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core');
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/index.html';
-const OUT = process.env.OUT || '/workspace/lunc-shots/2026-12-03';
+const OUT = process.env.OUT || '/workspace/lunc-shots-2026-12-04';
 require('fs').mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
