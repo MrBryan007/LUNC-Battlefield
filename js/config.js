@@ -88,9 +88,9 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.76',
-    codename: 'MUZZLE BLAST',
-    date: '2026-12-03'
+    version: 'v12.0.77',
+    codename: 'BULLET STRIKES',
+    date: '2026-12-05'
   });
 
   const config = {

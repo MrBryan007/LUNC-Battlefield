@@ -675,6 +675,7 @@
       particlePool.push(flash);
     }
 
+    const impactDir = { x: 0, z: 0 };   // v12.0.77: travel direction of the round that just landed (for bullet-strike spurts)
     /* Distinct ground impacts — small arms < armor < arty < rocket < bomb */
     function impact(x, z, kind, power, color) {
       power = power == null ? 1 : power;
@@ -684,6 +685,7 @@
 
       if (kind === 'tracer') {
         impactFlash(x, y, z, color || 0xffe08a, 0.35);
+        try { const dtr = window.LUNCBattle && window.LUNCBattle.dustTrails; if (dtr && dtr.spurt) dtr.spurt(x, z, impactDir.x, impactDir.z); } catch (_) {}
         spawnParticleBurst(x, y, z, {
           count: Math.max(2, Math.round((mobile ? 3 : 5) * qm)),
           power: 0.4 * power,
@@ -905,6 +907,7 @@
         if (nextIsLit(side)) { mesh.userData.visualScale = visualScale * 1.2; tracerStats.lit++; }
         else { mesh.userData.dark = true; tracerStats.dark++; }
       }
+      mesh.userData.fx0 = from.x; mesh.userData.fz0 = from.z != null ? from.z : 0;
       projectilePool.push(mesh);
 
       const mz = from.z != null ? from.z : 0;
@@ -1216,6 +1219,7 @@
               });
             }
           } else {
+            impactDir.x = hx - (ud.fx0 || hx); impactDir.z = hz - (ud.fz0 || hz);
             impact(hx, hz, ud.kind, ud.power * 0.85 * jetBoost, ud.color);
             if (ud.jetStrike && ud.kind === 'tracer') {
               spawnParticleBurst(hx, terrainHeight(hx, hz) + 0.25, hz, {
