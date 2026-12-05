@@ -58,7 +58,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     if (!R.shell.aboveGround || !R.arty.aboveGround) fails.push(k + ': puffs below ground');
     for (const z of ['tracer', 'air', 'sea', 'rain']) if (R[z].puffs !== 0) fails.push(k + ': dust from ' + z);
     if (!R.cap || !(R.cap.muzzles >= 1 && R.cap.muzzles <= capMax[k]) || R.cap.alive > R.cap.cap) fails.push(k + ': budget/cap ' + JSON.stringify(R.cap));
-    if (R.build !== 'v12.0.76') fails.push(k + ': build ' + R.build);
+    if (R.build !== 'v12.0.77') fails.push(k + ': build ' + R.build);
   }
   for (const k of ['flagoff', 'dustoff']) { const R = out[k]; for (const z of ['shell', 'arty', 'rocket']) if (R[z].puffs !== 0) fails.push(k + ': dust from ' + z); }
   for (const k in out) if (out[k].errs.length) fails.push(k + ': errors ' + out[k].errs.join(' | '));

@@ -1,5 +1,13 @@
 # Changelog
 
+## v12.0.77 — BULLET STRIKES: small-arms rounds kick dirt spurts where they land (2026-12-05, AI build; WIP from 12/03 cycle 2, carried through 12/04)
+- From the realism checklist (FX and Combat). Rifle and machine-gun rounds hit dry ground with only a flash and sparks; real rounds throw a small dirt spurt thrown downrange along their line of flight.
+- `js/fx/dust-trails.js` gains `spurt(x, z, dx, dz)`, fired from one guarded hook in `effects.impact` for tracer rounds (travel direction taken from the round's start point). Shares the pooled dust puffs, SIMULATED wind and tier caps; dry ground only, none at sea or in rain; per-tier spurt budget; near the camera focus only.
+- Kill switches `?spurts=0` and `?dust=0` (also off with `?realism=0`). Game layer only: no change to market data, the market-driven front, data-truth labels, Moon Shot, Commander, v11.4 HUD/dock, Hide UI, quality tiers or other flags.
+- New `tests/bullet-strikes-harness.js` (harness gains RUNS filter); loads probe gains LOADS filter and `?spurts=0`; stabilization-smoke checks the hook wiring.
+- Tests 12/05: node --check on all JS; p0-hardening, progression-persist, stabilization-smoke ALL PASS (browser XSS regression runs in CI; puppeteer-core not installable locally); bullet-strikes harness PASS on MEDIUM, LOW/phone, flag-off and dust-off runs (HIGH run passes every geometry/budget check; its real-tracer count was 0 on the loaded software-GPU box, covered by MEDIUM 1 and phone 69 live spurts); 29 headless loads (HIGH/MEDIUM/LOW/iPhone 390x844 + kill-switch loads): 0 page errors, 0 shader errors.
+- Build hours (real timestamps, 12/05 cycle 1): planning 06:10:18-06:10:29, building 06:10:29-06:10:37, testing 06:10:37-06:58:54 PT, deploying from 06:58:54 PT. Day total vs the 2-4 h target: see the last entry of the day.
+
 ## v12.0.76 — MUZZLE BLAST: gun and rocket blast dust on dry ground (2026-12-03, AI build; WIP from 12/02 cycle 2)
 - From the realism checklist (FX and Combat). Tank guns, howitzers and rocket launchers only showed a flash and a smoke puff; on dry ground real guns throw dust off the ground ahead of the muzzle and rockets kick a backblast cone behind.
 - `js/fx/dust-trails.js` gains `muzzle(x, y, z, tx, tz, kind)`, called from one guarded hook in `effects.fireWeapon`: MBT shells raise a forward dust cloud, howitzers more plus a ground-slap ring, rocket launchers a backblast behind. Shares the pooled puffs, SIMULATED wind, dryness, light and tier caps; ground launches only, none at sea, in rain, for tracers or aircraft; per-frame budget per tier; near the camera focus only.
