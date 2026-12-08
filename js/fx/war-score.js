@@ -35,10 +35,10 @@
   var PROG = { aeolian: [0, 5, 2, 6], dorian: [0, 3, 0, 6] };   // scale-degree roots per two-bar chord (i VI III VII / i IV i VII)
 
   var ctx = null, bus = null, duck = null, stems = {}, noiseBuf = null, ui = {};
-  var musicVol = 0.6; try { var mv = parseFloat(localStorage.getItem(VKEY)); if (mv >= 0 && mv <= 1) musicVol = mv; } catch (_) {}
+  var musicVol = 0.6, musicVolSet = false; try { var mv = parseFloat(localStorage.getItem(VKEY)); if (mv >= 0 && mv <= 1) { musicVol = mv; musicVolSet = true; } } catch (_) {}
   var state = 'CALM', stateT = 0, holdState = null, holdT = 0, energy = 0, nextBeat = 0, beat = 0, chordIdx = 0;
   var mode = 'aeolian', lastFront = null, frontRef = null, frontRefT = 0, lastStinger = -99, radioT = -99, lastTick = 0;
-  var stats = { notes: 0, beats: 0, bars: 0, stingers: { ALARM: 0, IMPACT: 0, ADVANCE: 0 }, changes: 0, lastStinger: '', ducked: false };
+  var stats = { notes: 0, beats: 0, bars: 0, stingers: { ALARM: 0, IMPACT: 0, ADVANCE: 0, MOON: 0, NUKE: 0 }, changes: 0, lastStinger: '', ducked: false };
   var wrapped = false;
 
   function S() { return LB.sfx; }
@@ -150,7 +150,10 @@
     if (!ctx) return; var L = LAYERS[state], t = ctx.currentTime, lo = low();
     for (var k in stems) { var v = L[k] * STEM_LEVEL[k]; if (lo && (k === 'ost' || k === 'brass')) v = 0; stems[k].gain.setTargetAtTime(v, t, 1.6); }
   }
-  function busTarget() { var sm = S(); var muted = sm && sm.isMuted && sm.isMuted(); return (muted || !optOn()) ? 0 : musicVol; }
+  // The master SFX volume slider scales the music too, unless the player set the separate Music slider (then that one rules).
+  function sfxVol() { try { var v = S() && S().getVolume ? S().getVolume() : 1; return (typeof v === 'number' && isFinite(v)) ? Math.max(0, Math.min(1, v)) : 1; } catch (_) { return 1; } }
+  function musicGain() { return musicVolSet ? musicVol : musicVol * sfxVol(); }
+  function busTarget() { var sm = S(); var muted = sm && sm.isMuted && sm.isMuted(); return (muted || !optOn()) ? 0 : musicGain(); }
   function score() { var si = 0; try { si = S().getIntensity() || 0; } catch (_) {} return Math.min(1, Math.max(si, energy)); }
   function updateState(dt) {
     stateT += dt; energy *= Math.pow(0.93, dt * 2);
@@ -184,9 +187,18 @@
       if (kind === 'ALARM') { brass(q, [r, r + 1, r + 7], 2.6, bus, 0.5); for (var i = 0; i < 10; i++) timpani(q + i * 0.07, r - 12, 0.25 + i * 0.06); }
       else if (kind === 'IMPACT') { taiko(q); timpani(q, r - 12, 1); brass(q, [r - 12, r - 5, r], 3.2, bus, 0.55); }
       else if (kind === 'ADVANCE') { brass(q, [r, r + 7], 0.9, bus, 0.35); brass(q + 0.45, [r + 7, r + 12], 1.8, bus, 0.4); }
+      else if (kind === 'MOON') {   // rising gold fanfare: root → fifth → octave, then the full chord held
+        brass(q, [r, r + 7], 0.7, bus, 0.35); brass(q + 0.35, [r + 7, r + 12], 0.7, bus, 0.4); brass(q + 0.7, [r, r + 4, r + 7, r + 12], 3.0, bus, 0.5);
+        timpani(q + 0.7, r - 12, 1);
+      }
+      else if (kind === 'NUKE') {   // low cluster (minor second) over a taiko roll
+        brass(q, [r - 12, r - 11, r - 5], 4.0, bus, 0.55); taiko(q); for (var k = 1; k < 6; k++) timpani(q + k * 0.12, r - 12, 0.3 + k * 0.1);
+      }
     }
     if (kind === 'ALARM') { holdState = 'COMBAT'; holdT = 20; energy = Math.max(energy, 0.55); }
     if (kind === 'IMPACT') { holdState = 'CLIMAX'; holdT = 12; energy = Math.max(energy, 0.85); }
+    if (kind === 'MOON') { holdState = 'CLIMAX'; holdT = 14; energy = Math.max(energy, 0.9); }
+    if (kind === 'NUKE') { holdState = 'CLIMAX'; holdT = 18; energy = Math.max(energy, 0.95); }
     paint(); return true;
   }
   function wrap() {
@@ -196,7 +208,16 @@
     if (sm && sm.radio && !sm.radio._ws) { var r0 = sm.radio, h = function () { try { radioT = ctx ? ctx.currentTime : 0; } catch (_) {} return r0.apply(this, arguments); }; h._ws = true; sm.radio = h; }
     var th = LB.theaters;
     if (th && th.onStrike && !th.onStrike._ws) { var o = th.onStrike, k = function (x, z, power) { try { energy = Math.min(1, energy + 0.06 * Math.min(3, power || 1)); } catch (_) {} return o.apply(this, arguments); }; k._ws = true; th.onStrike = k; }
-    wrapped = !!(sm && sm.siren && sm.siren._ws);
+    // Commander's own strikes (incl. Moon Shot / Mini Nuke) are logged through replay.event('strike', ability) even with ?replay=0.
+    var rp = LB.replay;
+    if (rp && rp.event && !rp.event._ws) { var p0 = rp.event, w = function (kind, a) { try { if (kind === 'strike') strikeCue(a); } catch (_) {} return p0.apply(this, arguments); }; w._ws = true; rp.event = w; }
+    wrapped = !!(sm && sm.siren && sm.siren._ws && LB.replay && LB.replay.event && LB.replay.event._ws);
+  }
+  function strikeCue(ability) {
+    if (ability === 'moon') { stinger('MOON'); return; }
+    if (ability === 'nuke') { stinger('NUKE'); return; }
+    var heavy = ability === 'moab' || ability === 'cbomb';
+    energy = Math.min(1, energy + (heavy ? 0.3 : 0.12));
   }
   function updateDuck() {
     var speaking = false; try { speaking = !!(global.speechSynthesis && global.speechSynthesis.speaking); } catch (_) {}
@@ -223,7 +244,7 @@
     ui.state.textContent = '♪ ' + state + ' · ' + BPM[state] + ' bpm · D ' + (mode === 'dorian' ? 'Dorian (your side has momentum)' : 'minor') +
       (stats.lastStinger ? ' · last cue ' + stats.lastStinger : '') + ' — game audio, mood reads LIVE momentum';
   }
-  function setMusicVolume(v) { musicVol = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem(VKEY, String(musicVol)); } catch (_) {} if (ui.vol && +ui.vol.value !== musicVol) ui.vol.value = musicVol; }
+  function setMusicVolume(v) { musicVol = Math.max(0, Math.min(1, +v || 0)); musicVolSet = true; try { localStorage.setItem(VKEY, String(musicVol)); } catch (_) {} if (ui.vol && +ui.vol.value !== musicVol) ui.vol.value = musicVol; }
 
   // ---------------------------------------------------------------- tick (own timer: the audio clock keeps time even at low FPS)
   function tick() {
@@ -249,11 +270,12 @@
       var g = {}; for (var k in stems) g[k] = +stems[k].gain.value.toFixed(4);
       return { enabled: enabled, running: !!ctx, state: state, bpm: BPM[state], mode: mode, intensity: +score().toFixed(3), energy: +energy.toFixed(3),
         hold: holdState, stems: g, bus: bus ? +bus.gain.value.toFixed(3) : 0, busTarget: busTarget(), duck: duck ? +duck.gain.value.toFixed(3) : 1,
-        low: low(), musicVolume: musicVol, optOn: optOn(), wrapped: wrapped, notes: stats.notes, beats: stats.beats, bars: stats.bars,
+        low: low(), musicVolume: musicVol, musicVolumeSet: musicVolSet, musicGain: +musicGain().toFixed(3), sfxVolume: +sfxVol().toFixed(3), optOn: optOn(), wrapped: wrapped, notes: stats.notes, beats: stats.beats, bars: stats.bars,
         changes: stats.changes, stingers: Object.assign({}, stats.stingers), lastStinger: stats.lastStinger, ducked: stats.ducked };
     },
     setMusicVolume: setMusicVolume, getMusicVolume: function () { return musicVol; },
-    event: function (kind) { if (kind === 'alarm') return stinger('ALARM'); if (kind === 'impact') return stinger('IMPACT'); if (kind === 'advance') return stinger('ADVANCE'); energy = Math.min(1, energy + 0.1); return true; },
+    event: function (kind) { if (kind === 'alarm') return stinger('ALARM'); if (kind === 'impact') return stinger('IMPACT'); if (kind === 'advance') return stinger('ADVANCE'); if (kind === 'moon') return stinger('MOON'); if (kind === 'nuke') return stinger('NUKE'); energy = Math.min(1, energy + 0.1); return true; },
+    strikeCue: strikeCue,
     _energy: function (v) { energy = Math.max(0, Math.min(1, +v || 0)); }, _resetStinger: function () { lastStinger = -99; }, _tick: tick
   };
 })(window);

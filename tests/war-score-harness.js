@@ -4,7 +4,7 @@
 // the old drone stays silent; ?music=0 = the old v12 drone. 0 page errors.
 const { chromium } = require('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core');
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/index.html';
-const OUT = process.env.OUT || '/workspace/lunc-shots-2026-12-04';
+const OUT = process.env.OUT || '/workspace/lunc-shots-2026-12-08';
 require('fs').mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
@@ -38,6 +38,16 @@ require('fs').mkdirSync(OUT, { recursive: true });
     r.duck = await p.evaluate(async () => { LUNCBattle.sfx.radio(); await new Promise(res => setTimeout(res, 700)); return LUNCBattle.warScore.getState(); });
     r.mute = await p.evaluate(async () => { LUNCBattle.sfx.setMuted(true); await new Promise(res => setTimeout(res, 400)); const s = LUNCBattle.warScore.getState(); LUNCBattle.sfx.setMuted(false); return s.busTarget; });
     r.opt = await p.evaluate(async () => { const c = document.getElementById('v12Music'); if (!c) return 'nobox'; c.click(); await new Promise(res => setTimeout(res, 400)); const s = LUNCBattle.warScore.getState(); c.click(); return { t: s.busTarget, on: s.optOn }; });
+    // v12.0.78 (12/08): Moon Shot / Mini Nuke cues through replay.event, and master SFX volume scaling until the Music slider is set
+    r.cues = await p.evaluate(async () => { const W = LUNCBattle.warScore, out = {}; W._resetStinger(); W._energy(0);
+      LUNCBattle.replay.event('strike', 'moon', 0, 0); out.moon = W.getState().stingers.MOON; out.holdMoon = W.getState().hold;
+      W._resetStinger(); LUNCBattle.replay.event('strike', 'nuke', 0, 0); out.nuke = W.getState().stingers.NUKE;
+      W._resetStinger(); const e0 = W.getState().energy; LUNCBattle.replay.event('strike', 'arty', 0, 0); out.artyUp = +(W.getState().energy - e0).toFixed(3);
+      return out; });
+    r.cmdMoon = await p.evaluate(() => { const W = LUNCBattle.warScore; W._resetStinger(); const c = LUNCBattle.commander; if (!c || !c.debugFire) return 'nocmd';
+      try { c.getState().session.charge = 100; } catch (_) {} const m0 = W.getState().stingers.MOON; c.debugFire('moon', LUNCBattle.engine.getFrontlineX() + 6, 0); return W.getState().stingers.MOON - m0; });
+    r.master = await p.evaluate(() => { const W = LUNCBattle.warScore, s0 = W.getState(); if (s0.musicVolumeSet) return 'preset';
+      const v0 = LUNCBattle.sfx.getVolume(); LUNCBattle.sfx.setVolume(0.5); const half = W.getState().busTarget; LUNCBattle.sfx.setVolume(v0); return { v0, half, expect: +(0.6 * 0.5).toFixed(3) }; });
     r.vol = await p.evaluate(() => { const el = document.getElementById('wsVol'); if (!el) return null; LUNCBattle.warScore.setMusicVolume(0.35); return { el: +el.value, saved: localStorage.getItem('luncBattle.musicVolume'), target: LUNCBattle.warScore.getState().busTarget }; });
     if (name === 'med') {
       await p.evaluate(() => { if (LUNCBattle.dock) LUNCBattle.dock.open('settings'); const w = document.querySelector('.war-score'); if (w) w.scrollIntoView({ block: 'center' }); });
@@ -65,6 +75,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
     if (!R.duck.ducked || !(R.duck.duck < 0.8)) fails.push(k + ': no duck under radio ' + R.duck.duck);
     if (R.mute !== 0) fails.push(k + ': mute bus ' + R.mute);
     if (!R.opt || R.opt.t !== 0 || R.opt.on !== false) fails.push(k + ': music checkbox ignored ' + JSON.stringify(R.opt));
+    if (!R.cues || R.cues.moon !== 1 || R.cues.nuke !== 1 || R.cues.holdMoon !== 'CLIMAX' || !(R.cues.artyUp > 0.05)) fails.push(k + ': commander cues ' + JSON.stringify(R.cues));
+    if (R.cmdMoon !== 1) fails.push(k + ': real Moon Shot debugFire cue ' + JSON.stringify(R.cmdMoon));
+    if (R.master !== 'preset' && (!R.master || Math.abs(R.master.half - R.master.expect) > 0.01)) fails.push(k + ': master volume scaling ' + JSON.stringify(R.master));
     if (!R.vol || Math.abs(R.vol.el - 0.35) > 0.01 || R.vol.saved !== '0.35' || Math.abs(R.vol.target - 0.35) > 0.01) fails.push(k + ': music volume ' + JSON.stringify(R.vol));
     if (R.drone !== 0) fails.push(k + ': old drone still audible ' + R.drone);
   }
