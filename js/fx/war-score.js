@@ -35,7 +35,7 @@
   var PROG = { aeolian: [0, 5, 2, 6], dorian: [0, 3, 0, 6] };   // scale-degree roots per two-bar chord (i VI III VII / i IV i VII)
 
   var ctx = null, bus = null, duck = null, stems = {}, noiseBuf = null, ui = {};
-  var musicVol = 0.6, musicVolSet = false; try { var mv = parseFloat(localStorage.getItem(VKEY)); if (mv >= 0 && mv <= 1) { musicVol = mv; musicVolSet = true; } } catch (_) {}
+  var musicVol = 0.6; try { var mv = parseFloat(localStorage.getItem(VKEY)); if (mv >= 0 && mv <= 1) musicVol = mv; } catch (_) {}
   var state = 'CALM', stateT = 0, holdState = null, holdT = 0, energy = 0, nextBeat = 0, beat = 0, chordIdx = 0;
   var mode = 'aeolian', lastFront = null, frontRef = null, frontRefT = 0, lastStinger = -99, radioT = -99, lastTick = 0;
   var stats = { notes: 0, beats: 0, bars: 0, stingers: { ALARM: 0, IMPACT: 0, ADVANCE: 0, MOON: 0, NUKE: 0 }, changes: 0, lastStinger: '', ducked: false };
@@ -150,10 +150,8 @@
     if (!ctx) return; var L = LAYERS[state], t = ctx.currentTime, lo = low();
     for (var k in stems) { var v = L[k] * STEM_LEVEL[k]; if (lo && (k === 'ost' || k === 'brass')) v = 0; stems[k].gain.setTargetAtTime(v, t, 1.6); }
   }
-  // The master SFX volume slider scales the music too, unless the player set the separate Music slider (then that one rules).
-  function sfxVol() { try { var v = S() && S().getVolume ? S().getVolume() : 1; return (typeof v === 'number' && isFinite(v)) ? Math.max(0, Math.min(1, v)) : 1; } catch (_) { return 1; } }
-  function musicGain() { return musicVolSet ? musicVol : musicVol * sfxVol(); }
-  function busTarget() { var sm = S(); var muted = sm && sm.isMuted && sm.isMuted(); return (muted || !optOn()) ? 0 : musicGain(); }
+  // Bus → duck → sfx compressor → sfx master gain, so the master Volume slider, mute and pause already scale / stop the music.
+  function busTarget() { var sm = S(); var muted = sm && sm.isMuted && sm.isMuted(); return (muted || !optOn()) ? 0 : musicVol; }
   function score() { var si = 0; try { si = S().getIntensity() || 0; } catch (_) {} return Math.min(1, Math.max(si, energy)); }
   function updateState(dt) {
     stateT += dt; energy *= Math.pow(0.93, dt * 2);
@@ -244,7 +242,7 @@
     ui.state.textContent = '♪ ' + state + ' · ' + BPM[state] + ' bpm · D ' + (mode === 'dorian' ? 'Dorian (your side has momentum)' : 'minor') +
       (stats.lastStinger ? ' · last cue ' + stats.lastStinger : '') + ' — game audio, mood reads LIVE momentum';
   }
-  function setMusicVolume(v) { musicVol = Math.max(0, Math.min(1, +v || 0)); musicVolSet = true; try { localStorage.setItem(VKEY, String(musicVol)); } catch (_) {} if (ui.vol && +ui.vol.value !== musicVol) ui.vol.value = musicVol; }
+  function setMusicVolume(v) { musicVol = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem(VKEY, String(musicVol)); } catch (_) {} if (ui.vol && +ui.vol.value !== musicVol) ui.vol.value = musicVol; }
 
   // ---------------------------------------------------------------- tick (own timer: the audio clock keeps time even at low FPS)
   function tick() {
@@ -270,7 +268,7 @@
       var g = {}; for (var k in stems) g[k] = +stems[k].gain.value.toFixed(4);
       return { enabled: enabled, running: !!ctx, state: state, bpm: BPM[state], mode: mode, intensity: +score().toFixed(3), energy: +energy.toFixed(3),
         hold: holdState, stems: g, bus: bus ? +bus.gain.value.toFixed(3) : 0, busTarget: busTarget(), duck: duck ? +duck.gain.value.toFixed(3) : 1,
-        low: low(), musicVolume: musicVol, musicVolumeSet: musicVolSet, musicGain: +musicGain().toFixed(3), sfxVolume: +sfxVol().toFixed(3), optOn: optOn(), wrapped: wrapped, notes: stats.notes, beats: stats.beats, bars: stats.bars,
+        low: low(), musicVolume: musicVol, optOn: optOn(), wrapped: wrapped, notes: stats.notes, beats: stats.beats, bars: stats.bars,
         changes: stats.changes, stingers: Object.assign({}, stats.stingers), lastStinger: stats.lastStinger, ducked: stats.ducked };
     },
     setMusicVolume: setMusicVolume, getMusicVolume: function () { return musicVol; },
