@@ -102,6 +102,15 @@
     var tk = $('theaterTicker'); if (tk && tk.parentNode !== B.intel) B.intel.insertBefore(tk, B.intel.firstChild);
     adopt($('v12Opts'), B.settings);
     var bh = doc.querySelector('a.build-hours-link.settings'); adopt(bh, B.settings);
+    // v12.0.79 SETTINGS ROW: the graphics picker keeps `position: fixed !important` from the top bar (the ID selector beats the
+    // sheet's static reset), so inside the Settings sheet it floated over the WORLD options; on phones it also sat on top of the
+    // full-width gold build tag. Keep one in-flow row at the top of the Settings sheet and hold the picker (and on phones the build
+    // tag) in it. Only moves nodes that are inside the Settings sheet.
+    var qp = $('qualityPicker'), bt3 = $('buildTag'), row = B.settings.querySelector(':scope > .settings-gfx-row');
+    if (!row) { row = doc.createElement('div'); row.className = 'settings-gfx-row'; }
+    if (B.settings.firstChild !== row) B.settings.insertBefore(row, B.settings.firstChild);
+    if (phone() && bt3 && (bt3.parentNode === B.settings || bt3.parentNode === row) && row.firstChild !== bt3) row.insertBefore(bt3, row.firstChild);
+    if (qp && (qp.parentNode === B.settings || qp.parentNode === row) && row.lastChild !== qp) row.appendChild(qp);
   }
 
   function cmdOn() { return doc.body.classList.contains('cmd-on'); }
