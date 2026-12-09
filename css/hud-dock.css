@@ -169,6 +169,8 @@ body.dock-on .orders-pill { top: calc(var(--st) + 60px); }
 .v12-opts { display: flex !important; flex-direction: column; gap: 8px; font: 500 12px Inter, sans-serif; color: #dfe7e1; }
 .v12-opts label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .v12-opts select, .v12-opts input[type=range] { flex: 1; min-height: 32px; }
+.v12-opts .war-score { display: flex; flex-direction: column; gap: 2px; }
+.v12-opts .war-score .micro { font: 500 10.5px/1.35 "JetBrains Mono", ui-monospace, monospace; color: #9fb3a6; letter-spacing: .02em; }
 .world-inset { position: fixed; z-index: 70; left: auto; bottom: auto; right: calc(env(safe-area-inset-right, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 58px);
   width: 150px; height: 100px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(7,11,9,.6); cursor: pointer; }
 .world-inset[hidden] { display: none; }

@@ -222,7 +222,11 @@
   setInterval(function () {
     intensity *= 0.94;
     if (!music) { if (ctx) musicOn(); return; }
-    var target = muted ? 0 : 0.018 + intensity * 0.05;
+    // v12.0.78: the WAR SCORE (js/fx/war-score.js) replaces this drone; with ?music=0 the drone stays and now honours
+    // the Settings → WORLD "Adaptive music" checkbox.
+    var ws = LB.warScore && LB.warScore.isEnabled && LB.warScore.isEnabled(), optOff = false;
+    try { optOff = !!(LB.v12extras && LB.v12extras.getOptions && LB.v12extras.getOptions().music === false); } catch (_) {}
+    var target = (muted || ws || optOff) ? 0 : 0.018 + intensity * 0.05;
     music.g.gain.setTargetAtTime(target, ctx.currentTime, 0.8);
     music.f.frequency.setTargetAtTime(380 + intensity * 900, ctx.currentTime, 0.8);
   }, 500);
@@ -320,7 +324,7 @@
 
   LB.sfx = {
     setBeds: setBeds, jetPass: jetPass, blip: blip, audio: function () { return ctx ? { ctx: ctx, comp: comp, beds: !!beds } : null; },
-    setVolume: setVolume, getVolume: function () { return volume; }, combat: combat, getIntensity: function () { return intensity; },
+    setVolume: setVolume, getVolume: function () { return volume; }, combat: combat, getIntensity: function () { return intensity; }, musicLevel: function () { return music ? +music.g.gain.value.toFixed(4) : 0; },
     explosion: explosion, gunfire: gunfire, whoosh: whoosh, spatialState: function () { return Object.assign({ enabled: SPATIAL }, SP); }, _spatial: spatial, jet: jet, ui: ui, success: success, fail: fail, rank: rank, radio: radio, siren: siren, sonar: sonar,
     setMuted: setMuted, isMuted: function () { return muted; }, toggleMute: function () { setMuted(!muted); return muted; },
     setPaused: setPaused, ready: function () { return !!ctx; }
