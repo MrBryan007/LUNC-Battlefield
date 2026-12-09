@@ -56,7 +56,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     if (R.sea.puffs !== 0) fails.push(k + ': spurt at sea');
     if (R.rain.puffs !== 0) fails.push(k + ': spurt in rain');
     if (!R.cap || R.cap.spurts < 1 || R.cap.spurts > capMax[k]) fails.push(k + ': budget ' + JSON.stringify(R.cap));
-    if (R.build !== 'v12.0.77') fails.push(k + ': build ' + R.build);
+    if (!/^v12\.0\.(7[7-9]|[89][0-9])$/.test(R.build)) fails.push(k + ': build ' + R.build);
   }
   // real rounds: on a loaded software-GPU box the MEDIUM/HIGH projectile pool saturates and drops rounds before they land,
   // so require live spurts on at least one tier run rather than every one (seen 2026-12-04: phone 57, med 0)
