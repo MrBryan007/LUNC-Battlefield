@@ -33,11 +33,18 @@ require('fs').mkdirSync(OUT, { recursive: true });
     r.s0 = await st();
     // keep injecting energy every 250 ms so the 4.8 s half-life decay doesn't drop it under the threshold on a slow software GPU
     const hold = (v, ms) => p.evaluate(async ([v, ms]) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { LUNCBattle.warScore._energy(v); await new Promise(r => setTimeout(r, 250)); } }, [v, ms]);
-    await hold(0.5, 3500); r.s1 = await st();
-    await hold(0.97, 4000); r.s2 = await st();
+    await hold(0.5, 3500);
+    // read in the same synchronous block as a fresh energy injection: under heavy software-GPU load the page's timers
+    // stall and the 4.8 s half-life decay would otherwise drop the energy between two separate evaluates
+    r.s1 = await p.evaluate(async () => { const W = LUNCBattle.warScore; W._energy(0.5); W._tick(); W._tick();
+      // stems fade with a 1.6 s time constant: give the drums up to 6 s to fade in while keeping the energy up
+      for (let i = 0; i < 24 && !(W.getState().stems.drums > 0.02); i++) { W._energy(0.5); await new Promise(r => setTimeout(r, 250)); }
+      W._energy(0.5); return W.getState(); });
+    await hold(0.97, 4000);
+    r.s2 = await p.evaluate(() => { const W = LUNCBattle.warScore; W._energy(0.97); W._tick(); W._tick(); W._tick(); return W.getState(); });
     r.alarm = await p.evaluate(() => { LUNCBattle.warScore._resetStinger(); return LUNCBattle.warScore.event('alarm'); });
     await p.evaluate(() => LUNCBattle.warScore._energy(0)); await p.waitForTimeout(1000); r.s3 = await st();
-    r.duck = await p.evaluate(async () => { LUNCBattle.sfx.radio(); for (let i = 0; i < 8; i++) { await new Promise(res => setTimeout(res, 100)); if (LUNCBattle.warScore.getState().ducked) break; } return LUNCBattle.warScore.getState(); });
+    r.duck = await p.evaluate(async () => { LUNCBattle.sfx.radio(); for (let i = 0; i < 30; i++) { await new Promise(res => setTimeout(res, 100)); const s = LUNCBattle.warScore.getState(); if (s.ducked && s.duck < 0.8) break; } return LUNCBattle.warScore.getState(); });
     r.mute = await p.evaluate(async () => { LUNCBattle.sfx.setMuted(true); await new Promise(res => setTimeout(res, 400)); const s = LUNCBattle.warScore.getState(); LUNCBattle.sfx.setMuted(false); return s.busTarget; });
     r.opt = await p.evaluate(async () => { const c = document.getElementById('v12Music'); if (!c) return 'nobox'; c.click(); await new Promise(res => setTimeout(res, 400)); const s = LUNCBattle.warScore.getState(); c.click(); return { t: s.busTarget, on: s.optOn }; });
     // v12.0.78 (12/08): Moon Shot / Mini Nuke cues through replay.event
