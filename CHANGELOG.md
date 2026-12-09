@@ -8,7 +8,7 @@
 - Game audio only: no change to market data, the market-driven front, data-truth labels, Moon Shot, Commander, v11.4 HUD/dock, Hide UI, quality tiers or other flags.
 - New `tests/war-score-harness.js` (state climb, stems per tier, stingers, ducking, mute, checkbox, Music slider, Commander cues); bullet-strikes harness build check accepts v12.0.77+; loads probe gains `?music=0`; stabilization-smoke checks the wiring.
 - Tests 12/09: node --check on all JS in js/ and tests/; p0-hardening, progression-persist, stabilization-smoke ALL PASS; browser XSS regression ALL PASS (local, puppeteer-core); war-score harness PASS on MEDIUM, HIGH, phone and ?music=0; bullet-strikes harness PASS (phone 85 live spurts); 30 headless loads (HIGH/MEDIUM/LOW/iPhone 390x844 + kill-switch loads incl. ?music=0): 0 page errors, 0 shader errors.
-- Build hours (real timestamps, 12/09 cycle 1): planning 06:04:05-06:05:55, building 06:05:55-06:05:57 (carry + re-date of the 12/04/12/08 WIP), testing 06:05:57-TESTING_END PT, deploying from DEPLOY_START PT. Day total vs the 2-4 h target: see the last entry of the day.
+- Build hours (real timestamps, 12/09 cycle 1): planning 06:04:05-06:05:55, building 06:05:55-06:05:57 (carry + re-date of the 12/04/12/08 WIP), testing 06:05:57-06:43:50 PT, deploying from 06:43:50 PT. Day total vs the 2-4 h target: see the last entry of the day.
 
 ## v12.0.77 — BULLET STRIKES: small-arms rounds kick dirt spurts where they land (2026-12-05, AI build; WIP from 12/03 cycle 2, carried through 12/04)
 - From the realism checklist (FX and Combat). Rifle and machine-gun rounds hit dry ground with only a flash and sparks; real rounds throw a small dirt spurt thrown downrange along their line of flight.
