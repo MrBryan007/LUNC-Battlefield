@@ -897,7 +897,7 @@
 
   // Public API
   var api = {
-    version: 'v12.0.79',
+    version: 'v12.0.80',
     getEffectiveName: getEffectiveName,
     MODES: MODES,
     PRESETS: PRESETS,

@@ -631,7 +631,7 @@
       br.userData.timer -= dt;
       if (br.userData.timer > 0) return;
       if (br.userData.men.length >= br.userData.maxMen) { br.userData.timer = 4; return; }
-      br.userData.timer = BARRACKS_S * (low() ? 1.4 : 1);
+      br.userData.timer = BARRACKS_S * (low() ? 1.4 : 1) * (LB.hqUpgrades && LB.hqUpgrades.respawnMult ? LB.hqUpgrades.respawnMult(br.userData.side) : 1);   // v12.0.80 HQ barracks upgrade
       var m = makeMan(br.userData.side, factionColor(br.userData.side));
       var x = br.position.x - br.userData.side * 2, z = br.position.z + (Math.random() - 0.5) * 4;
       m.position.set(x, H(x, z), z);

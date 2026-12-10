@@ -261,6 +261,7 @@
         if (LUNCBattle.supply) { try { LUNCBattle.supply.update(); } catch (e) { if (!drawFrame._supErr) { drawFrame._supErr = 1; console.warn('[supply]', e); } } }
         if (LUNCBattle.economy) { try { LUNCBattle.economy.update(); } catch (e) { if (!drawFrame._ecoErr) { drawFrame._ecoErr = 1; console.warn('[economy]', e); } } }
         if (LUNCBattle.tech) { try { LUNCBattle.tech.update(); } catch (e) { if (!drawFrame._techErr) { drawFrame._techErr = 1; console.warn('[tech]', e); } } }
+        if (LUNCBattle.hqUpgrades) { try { LUNCBattle.hqUpgrades.update(); } catch (e) { if (!drawFrame._hquErr) { drawFrame._hquErr = 1; console.warn('[hq-upgrades]', e); } } }   // v12.0.80
         if (LUNCBattle.forts) { try { LUNCBattle.forts.update(); } catch (e) { if (!drawFrame._fortErr) { drawFrame._fortErr = 1; console.warn('[forts]', e); } } }
         if (LUNCBattle.lines) { try { LUNCBattle.lines.update(); } catch (e) { if (!drawFrame._lnErr) { drawFrame._lnErr = 1; console.warn('[lines]', e); } } }
         if (LUNCBattle.squads) { try { LUNCBattle.squads.update(); } catch (e) { if (!drawFrame._sqErr) { drawFrame._sqErr = 1; console.warn('[squads]', e); } } }

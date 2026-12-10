@@ -187,9 +187,10 @@
     M.alive = false; M.fall = 0; M.t = 0; T.lost++; if (S) S.kills++; else { stats.fortKills = (stats.fortKills || 0) + 1; if (bySide) { stats.fortKillsBy = stats.fortKillsBy || {}; stats.fortKillsBy[bySide] = (stats.fortKillsBy[bySide] || 0) + 1; } } stats.kia++;
     var n = aliveN(T), me = playerSide();
     if (n === 0) {
-      T.dead = true; T.respawn = RESPAWN_S; T.path = []; T.mode = 'hold'; T.cover = false; stats.wiped++; if (T === sel) sel = null;
-      radio(T.side, sideName(T.side) + ' ' + T.name.toUpperCase() + ': squad out of action. A fresh squad moves up from HQ in ' + RESPAWN_S + ' s. (SIMULATED · game FX)');
-      if (T.side === me) stats.last = T.name + ' wiped out — replacements in ' + RESPAWN_S + ' s';
+      var rsp = Math.round(RESPAWN_S * (LB.hqUpgrades && LB.hqUpgrades.respawnMult ? LB.hqUpgrades.respawnMult(T.side) : 1));   // v12.0.80 HQ barracks upgrade
+      T.dead = true; T.respawn = rsp; T.path = []; T.mode = 'hold'; T.cover = false; stats.wiped++; if (T === sel) sel = null;
+      radio(T.side, sideName(T.side) + ' ' + T.name.toUpperCase() + ': squad out of action. A fresh squad moves up from HQ in ' + rsp + ' s. (SIMULATED · game FX)');
+      if (T.side === me) stats.last = T.name + ' wiped out — replacements in ' + rsp + ' s';
     } else if (n === 1 && !T.fb) {
       T.fb = true; stats.fallbacks++; popSmoke(T, 'fallback'); order(T, 'move', frontX() + T.side * 60, T.z);
       radio(T.side, sideName(T.side) + ' ' + T.name.toUpperCase() + ': "One man left — falling back!" (SIMULATED · game FX)');
