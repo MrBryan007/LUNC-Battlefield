@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.79',
-    codename: 'SETTINGS ROW',
+    version: 'v12.0.80',
+    codename: 'HQ UPGRADES',
     date: '2026-12-10'
   });
 
