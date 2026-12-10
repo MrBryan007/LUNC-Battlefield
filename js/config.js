@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.80',
-    codename: 'HQ UPGRADES',
+    version: 'v12.0.81',
+    codename: 'ILLUM FLARES',
     date: '2026-12-10'
   });
 
