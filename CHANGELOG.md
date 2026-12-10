@@ -1,5 +1,12 @@
 # Changelog
 
+## v12.0.79 — SETTINGS ROW: graphics picker and phone build tag share one row at the top of Settings (2026-12-10, AI build; WIP from 12/09 cycle 2)
+- Mobile UX / v11.4 HUD polish. Inside the Settings sheet the graphics quality picker (`#qualityPicker`) kept the top bar's `position: fixed !important`, so on desktop it floated over the first WORLD options and on phones it sat on top of the full-width gold build tag ("⚙ LOW … LD v12.0.78").
+- `js/ui/hud-dock.js` keeps one `.settings-gfx-row` at the top of the Settings sheet and moves the picker (and, on phones, the build tag) into it; `css/hud-dock.css` makes the picker in-flow there and the phone build tag a content-sized pill. Outside the dock nothing changes.
+- No change to market data, the market-driven front, data-truth labels, Moon Shot, Commander, v11.4 HUD/dock behaviour, Hide UI, quality tiers or flags. stabilization-smoke build check moved to v12.0.79.
+- Tests 12/10: node --check on all JS in js/ and tests/; p0-hardening, progression-persist, stabilization-smoke ALL PASS; browser XSS regression ALL PASS (local); settings layout probe desktop 1280x800, phone 390x844 and phone landscape 844x390: build tag, picker and WORLD options no longer overlap, 0 page errors; headless loads HIGH/MEDIUM/LOW/iPhone 390x844 + ?music=0: 0 page errors, 0 shader errors.
+- Build hours (real timestamps, 12/10 cycle 1): planning 06:09:57-06:10:36, building 06:10:36-06:10:41 (carry + version bump of the 12/09 WIP; the 12/09 build step itself was never logged), testing 06:10:41-06:15:30 PT, deploying from 06:15:30 PT. Day total vs the 2-4 h target: see the last entry of the day.
+
 ## v12.0.78 — WAR SCORE: adaptive music layers that follow the battle (2026-12-09, AI build; WIP from 12/04, carried through 12/08)
 - v12.1 War Systems, "Sound design and music": the single v12 drone pad is replaced by an original, fully procedural WebAudio score (no audio files, no borrowed themes). New `js/fx/war-score.js`: four stems (PAD strings, OSTINATO 8ths, DRUMS timpani / field-drum / taiko, BRASS swells) on one music bus that feeds the js/sfx.js compressor, so mute, master Volume, pause and the iOS unlock-on-tap all apply.
 - Intensity state machine CALM → TENSION → COMBAT → CLIMAX (hysteresis + 6 s dwell) fades stems in/out and sets the tempo (64 / 84 / 104 / 116 bpm) from game events only (sfx combat intensity, theater strikes, big blasts, base-under-attack siren). Harmonic colour follows LIVE market momentum (read only): D Dorian while your side has momentum, D minor otherwise.
