@@ -52,7 +52,7 @@
     for (var j = 0; j < NZ; j++) { var z = B.minZ + (j + 0.5) * CELL; if (z > 60) continue; for (i = 0; i < NX; i++) { var x = B.minX + (i + 0.5) * CELL; if ((x - fx) * side > -6) vis[j * NX + i] = 1; } }
     try { var a = E().getArmies(), arr = side < 0 ? a.bulls : a.bears, step = low() ? 6 : 3; for (i = 0; i < arr.length; i += step) { var u = arr[i]; if (u && u.position) stamp(u.position.x, u.position.z, 28 * k); } } catch (_) {}
     var sk = String(side); stats.radarDown = radarDown[sk] > 0;
-    if (!stats.radarDown) { stamp(side * 205, -55, 90 * k); stamp(side * 205, -10, 70 * k); }
+    if (!stats.radarDown) { var rm = LB.hqUpgrades && LB.hqUpgrades.radarMult ? LB.hqUpgrades.radarMult(side) : 1; stamp(side * 205, -55, 90 * k * rm); stamp(side * 205, -10, 70 * k * rm); }   // v12.0.80 HQ radar mast
     if (th && th._jets) th._jets().forEach(function (J) { if (J.side === side && J.g && J.g.visible && J.st !== 'dead' && J.st !== 'parked') stamp(J.x, J.z, 60 * k); });
     if (th && th._ships) th._ships().forEach(function (S) { if (S.side === side && S.st === 'sail') stamp(S.x, S.z, 45 * k); });
     if (LB.v12extras && LB.v12extras._drones) LB.v12extras._drones().forEach(function (d) { if (d.side === side) stamp(d.x, d.z, 50 * k); });

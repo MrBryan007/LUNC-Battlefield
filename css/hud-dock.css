@@ -532,3 +532,8 @@ body.dock-on .dock-sheet .settings-gfx-row:empty { display: none !important; }
 body.dock-on .dock-sheet .settings-gfx-row #qualityPicker { position: relative !important; inset: auto !important; z-index: 3; }
 body.dock-on .dock-sheet .settings-gfx-row #qualityPicker .quality-menu { right: auto; left: 0; }
 body.dock-on .dock-sheet .settings-gfx-row #buildTag { display: inline-flex !important; align-items: center; width: auto !important; flex: 0 0 auto; min-height: 30px; }
+
+/* v12.0.80 HQ UPGRADES: level tag + gold progress on the HQ upgrade cards */
+.hqup-node .hqup-lv { color: #d7b56d; font-size: 10.5px; margin-left: 4px; }
+.hqup-node .tech-bar span { background: #d7b56d; }
+.hqup-node[data-st="done"] em::before { content: '✓ '; }
