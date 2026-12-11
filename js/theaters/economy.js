@@ -55,6 +55,7 @@
     if (id === 'recon') { if (me && LB.supply && LB.supply.addReveal) { var radar = LB.tech && LB.tech.has && LB.tech.has(side, 'radar'); LB.supply.addReveal(fx - side * 30, 0, radar ? 35 : 20); if (radar) { LB.supply.addReveal(fx - side * 30, -45, 35); LB.supply.addReveal(fx - side * 30, 45, 35); } } }
     else if (id === 'rearm') { if (me) try { var cds = LB.commander.getState().cds; for (var k in cds) if (cds[k] > 0) cds[k] *= 0.7; } catch (_) {} }
     else if (id === 'rush') { if (me && LB.supply && LB.supply.resetCallCd) LB.supply.resetCallCd(); }
+    else if (id === 'flare') { if (LB.flares && LB.flares.fire) LB.flares.fire(side, me ? null : fx - side * 12, me ? null : (Math.random() - 0.5) * 80); }   // v12.0.81 illumination flare
   }
   function spend(id, side) {
     if (!ready) return false;
