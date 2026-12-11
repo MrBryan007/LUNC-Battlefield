@@ -90,7 +90,7 @@
   const BUILD = Object.freeze({
     version: 'v12.0.81',
     codename: 'ILLUM FLARES',
-    date: '2026-12-10'
+    date: '2026-12-11'
   });
 
   const config = {
