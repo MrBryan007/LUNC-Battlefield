@@ -12,7 +12,7 @@
   var qs = new URLSearchParams(global.location.search);
   var enabled = qs.get('ghosts') !== '0' && qs.get('fow') !== '0' && qs.get('theaters') !== '0';
   var POOL = 24, CAPS = { LOW: 8, MEDIUM: 16, HIGH: 24, ULTRA: 24 };
-  var KIND = { ship: { t: 'SHIP', r: 11, y: 7 }, jet: { t: 'JET', r: 7, y: 16 }, sub: { t: 'SUB', r: 9, y: 6 }, fort: { t: 'FORT', r: 6, y: 7 }, column: { t: 'COLUMN', r: 8, y: 6 }, squad: { t: 'SQUAD', r: 5, y: 5 } };
+  var KIND = { ship: { t: 'SHIP', r: 11, y: 7, s: 7 }, jet: { t: 'JET', r: 7, y: 16, s: 6 }, sub: { t: 'SUB', r: 9, y: 6, s: 6 }, fort: { t: 'FORT', r: 6, y: 7, s: 5.5 }, column: { t: 'COLUMN', r: 8, y: 6, s: 6 }, squad: { t: 'SQUAD', r: 5, y: 4.5, s: 4.6 } };
   var ready = false, root, slots = [], cardTex = {}, ringTick, ringPlain, THREE, st = { shown: 0, cap: 0, ghosts: 0, tier: '' };
   function E() { return LB.engine; }
   function H(x, z) { try { return Math.max(0, (LB.groundY ? LB.groundY(x, z) : E().terrainHeight(x, z)) || 0); } catch (_) { return 0; } }
@@ -64,7 +64,7 @@
       var G = gh[i], S = slots[i], K = KIND[G.k] || KIND.squad, y = H(G.x, G.z), a = Math.max(0.12, G.a);
       var pulse = 0.85 + 0.15 * Math.sin(now / 420 + i);
       if (S.id !== G.id) { S.id = G.id; S.sp.material.map = cardTex[G.k] || cardTex.squad; S.ring.material.map = G.hd == null ? ringPlain : ringTick; }
-      S.sp.position.set(G.x, y + K.y, G.z); S.sp.material.opacity = 0.9 * a * pulse; S.sp.visible = true;
+      S.sp.scale.set(K.s, K.s / 2, 1); S.sp.position.set(G.x, y + K.y, G.z); S.sp.material.opacity = 0.9 * a * pulse; S.sp.visible = true;
       var sc = K.r * 2 * (1 + (1 - G.a) * 0.25); S.ring.scale.set(sc, sc, 1);
       S.ring.position.set(G.x, y + 0.7, G.z); S.ring.rotation.y = G.hd == null ? 0 : G.hd; S.ring.material.opacity = 0.75 * a; S.ring.visible = true;
     }
