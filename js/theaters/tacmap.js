@@ -247,8 +247,13 @@
     if (fowOn) {
       var step = big ? 10 : 4; c.fillStyle = 'rgba(4,6,10,.5)';
       for (var fy = 0; fy < H; fy += step) for (var fxp = 0; fxp < W; fxp += step) { var wx = B.minX + (fxp + step / 2) / sx, wz = B.minZ + (fy + step / 2) / sz; if (!LB.fow.visible(wx, wz)) c.fillRect(fxp, fy, step, step); }
-      var gh = LB.fow.ghosts(); c.strokeStyle = 'rgba(220,220,220,.8)'; c.setLineDash([2, 2]);
-      for (var gi = 0; gi < gh.length; gi++) { c.strokeRect(X(gh[gi].x) - gs, Z(gh[gi].z) - gs, gs * 2, gs * 2); }
+      var gh = LB.fow.ghosts(), GL = { ship: 'SH', jet: 'J', sub: 'SS', fort: 'F', column: 'C', squad: 'Q' }; c.setLineDash([2, 2]);
+      for (var gi = 0; gi < gh.length; gi++) {   // v12.0.82 LAST KNOWN: fade with age, heading tick, kind glyph on the big map
+        var GH = gh[gi], ga = GH.a == null ? 0.8 : Math.max(0.2, GH.a * 0.9), gx = X(GH.x), gz = Z(GH.z);
+        c.strokeStyle = 'rgba(255,150,130,' + ga.toFixed(2) + ')'; c.lineWidth = 1; c.strokeRect(gx - gs, gz - gs, gs * 2, gs * 2);
+        if (GH.hd != null) { c.setLineDash([]); c.beginPath(); c.moveTo(gx, gz); c.lineTo(gx + Math.cos(GH.hd) * gs * 2.4, gz - Math.sin(GH.hd) * gs * 2.4 * (sz / sx)); c.stroke(); c.setLineDash([2, 2]); }
+        if (big && GH.k) { c.fillStyle = 'rgba(255,190,175,' + ga.toFixed(2) + ')'; c.font = '9px sans-serif'; c.fillText((GL[GH.k] || '?') + (GH.age != null ? ' ' + Math.round(GH.age) + 's' : ''), gx + gs + 2, gz - gs); }
+      }
       c.setLineDash([]);
     }
     // supply drops
