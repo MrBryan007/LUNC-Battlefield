@@ -9,6 +9,7 @@
   var LB = global.LUNCBattle = global.LUNCBattle || {}, doc = global.document;
   var qs = new URLSearchParams(global.location.search);
   var enabled = qs.get('lines') !== '0' && qs.get('theaters') !== '0';
+  var waveSeq = 0;   // v12.0.82
   var ROAD_Z = -32, HQ_X = 205, DEPOT_X = [130, 168], HP = 3, REPAIR_S = 25, WAVE_S = 75, CUT_DELAY = 20, HIT_R = 9;
   var THREE, root, ready = false, last = 0, uiT = 0, raidT = 50, el = {}, geo = {}, mat = {}, wrapped = false;
   var depots = [], waves = [], waveT = { '-1': 30, '1': 38 }, stats = { cuts: 0, repairs: 0, waves: 0, raids: 0, hits: 0, last: '' };
@@ -102,7 +103,7 @@
       b.position.y = 0.6; h.position.y = 1.45; r.add(b); r.add(h); root.add(r);
       col.push({ g: r, off: i * 2.2, lane: (i % 2 ? 0.9 : -0.9), ph: Math.random() * 6.28 });
     }
-    waves.push({ side: side, x: x0, col: col, st: 'march' });
+    waves.push({ id: ++waveSeq, side: side, x: x0, col: col, st: 'march' });   // v12.0.82 id for fog-of-war contact memory
     var me = side === playerSide();
     stats.last = sideName(side) + ' reinforcement wave inbound';
     radio(side, sideName(side) + ' HQ: "Reinforcement wave moving up the supply road." (SIMULATED · visual only, market sets army size)');
@@ -176,6 +177,7 @@
     isEnabled: function () { return enabled && ready; }, update: update, isCut: isCut, rebuildNow: rebuildNow, raid: raid,
     launchWave: function (s) { if (ready) launchWave(s == null ? playerSide() : s); },
     depots: function () { return depots.map(function (d) { return { side: d.side, x: d.x, z: d.z, role: d.role, hp: d.hp, repair: d.repair }; }); },
+    _waves: function () { return waves.map(function (W) { return { id: W.id, side: W.side, x: W.x, z: ROAD_Z, st: W.st }; }); },   // v12.0.82 fog-of-war contact memory
     getStats: function () { return Object.assign({ waves: waves.length, waveT: Object.assign({}, waveT) }, stats); },
     _step: function (sec) { if (!ready) return; for (var t = 0; t < sec; t += 0.1) step(0.1); }
   };

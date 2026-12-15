@@ -202,7 +202,7 @@
     // v12.0.8 fog of war: dim unseen cells + last-known ghosts
     if (LB.fow && LB.fow.isActive && LB.fow.isActive()) {
       c.fillStyle = 'rgba(4,6,10,.55)'; for (var gy = 0; gy < H; gy += 4) for (var gx = 0; gx < W; gx += 4) { var wx = B.minX + (gx + 2) / sx, wz = B.minZ + (gy + 2) / sz; if (!LB.fow.visible(wx, wz)) c.fillRect(gx, gy, 4, 4); }
-      var gh = LB.fow.ghosts(); c.strokeStyle = 'rgba(220,220,220,.8)'; c.lineWidth = 1; for (var gi = 0; gi < gh.length; gi++) { c.strokeRect(X(gh[gi].x) - 2, Z(gh[gi].z) - 2, 4, 4); }
+      var gh = LB.fow.ghosts(); c.lineWidth = 1; for (var gi = 0; gi < gh.length; gi++) { c.strokeStyle = 'rgba(255,150,130,' + (gh[gi].a == null ? 0.8 : Math.max(0.2, gh[gi].a * 0.9)).toFixed(2) + ')'; c.strokeRect(X(gh[gi].x) - 2, Z(gh[gi].z) - 2, 4, 4); }   // v12.0.82 age fade
     }
     // v12.1 supply drops: pulsing ping per active crate
     if (LB.supply && LB.supply.list) { var pl = LB.supply.list(), pr = 2.5 + (performance.now() % 1000) / 250; for (var q = 0; q < pl.length; q++) { c.strokeStyle = pl[q].color; c.lineWidth = 1.2; c.beginPath(); c.arc(X(pl[q].x), Z(pl[q].z), pr, 0, 6.283); c.stroke(); c.fillStyle = pl[q].color; c.fillRect(X(pl[q].x) - 1.5, Z(pl[q].z) - 1.5, 3, 3); } }
