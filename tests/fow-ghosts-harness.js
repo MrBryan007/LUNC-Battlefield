@@ -33,7 +33,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
         if (LB.fow.visible(x, z)) { if (LB.fow.visible(x + 3, z)) vis.push([x, z]); } else inv.push([x, z]);
       }
       const near = (a, P) => a.slice().sort((u, v) => Math.hypot(u[0] - P[0], u[1] - P[1]) - Math.hypot(v[0] - P[0], v[1] - P[1]));
-      window.__vis = near(vis, [fx, 0]); window.__inv = near(inv, [fx - me * 20, 0]); o.nVis = vis.length; o.nInv = inv.length;
+      // logic checks use stable cells (own HQ radar / far enemy rear); the screenshot uses cells near the front
+      window.__vis = near(vis, [me * 205, -55]); window.__inv = near(inv, [-me * 240, -100]); window.__visF = near(vis, [fx, 0]); o.nVis = vis.length; o.nInv = inv.length;
       window.__sq = (name, x, z) => ({ side: -me, name: name, x: x, z: z, dead: false, alive: 4, n: 4, mode: 'hold' });
       return o;
     });
@@ -76,17 +77,17 @@ require('fs').mkdirSync(OUT, { recursive: true });
         const o = { st: s, spr: spr, ring: ring, minA: Math.min.apply(null, g.map(x => x.a)), maxAge: Math.max.apply(null, g.map(x => x.age)) };
         document.body.setAttribute('data-ui', 'clean'); return o;
       }));
-      await p.waitForTimeout(600);
+      await p.waitForFunction(() => !LUNCBattle.fowGhosts.getState().visible, null, { timeout: 8000 }).catch(() => {});
       r.clean = await ev(() => LUNCBattle.fowGhosts.getState().visible);
       await ev(() => { document.body.removeAttribute('data-ui'); LUNCBattle.v12extras.setSpectator(true); });
-      await p.waitForTimeout(800);
+      await p.waitForFunction(() => !LUNCBattle.fowGhosts.getState().visible, null, { timeout: 8000 }).catch(() => {});
       r.spec = await ev(() => LUNCBattle.fowGhosts.getState().visible);
       Fl(r.many === 30 && r.st.ready && r.st.pool === 24 && r.st.cap === cap && r.st.shown === cap && r.spr === cap && r.ring === cap, 'cap / pool ' + JSON.stringify(r.st) + ' spr ' + r.spr + ' ring ' + r.ring);
       Fl(r.minA < 1 && r.maxAge >= 2, 'no age fade ' + r.minA + ' ' + r.maxAge);
       Fl(r.clean === false && r.spec === false, 'hide in clean UI / spectator ' + r.clean + ' ' + r.spec);
       // screenshot: fog on, 5 ghosts near the camera focus
       await ev(() => {
-        const LB = LUNCBattle, F = LB.fow, V = window.__vis, I = window.__inv[0]; LB.v12extras.setSpectator(false);
+        const LB = LUNCBattle, F = LB.fow, V = window.__visF, I = window.__inv[0]; LB.v12extras.setSpectator(false);
         window.__fake = []; F._compute();
         const kinds = 6; window.__fake = []; for (let i = 0; i < kinds; i++) { const v = V[i * 3 % V.length]; window.__fake.push(window.__sq('SHOT' + i, v[0], v[1])); }
         F._compute(); window.__fake = window.__fake.map((s, i) => Object.assign({}, s, { x: s.x + 2 + i, z: s.z })); F._compute();
