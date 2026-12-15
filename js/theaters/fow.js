@@ -132,6 +132,11 @@
       return o;
     },
     isRich: function () { return rich; }, TTL: TTL,
+    sighted: function () {   // v12.0.83: enemy contacts in sight right now (seen on the last fog tick)
+      var o = [], now = performance.now(); if (!active || !rich) return o;
+      for (var g in contacts) { if (g === '_side') continue; var C = contacts[g]; if (!ghosts[g] && now - C.t < 1500) o.push({ id: g, k: C.k, x: C.x, z: C.z, hd: C.hd }); }
+      return o;
+    },
     getStats: function () { return Object.assign({ active: active, radarDownS: Object.assign({}, radarDown) }, stats); },
     clearRadar: function (side) { radarDown[String(side)] = 0; },   // v12.0.18 counter-hack
     _compute: function () { if (ready) { active = !spectator(); if (active) { compute(); trackGhosts(); } } }
