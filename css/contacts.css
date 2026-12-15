@@ -20,3 +20,4 @@
 .dock-bar .ct-badge { position: absolute; top: 3px; right: calc(50% - 20px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #ff6b5a; color: #fff; font: 700 10px/16px Inter, sans-serif; text-align: center; box-shadow: 0 0 0 1.5px rgba(11,20,16,.9); pointer-events: none; }
 .dock-bar .ct-badge[hidden] { display: none; }
 body[data-ui] .dock-bar .ct-badge { display: none; }
+.contacts-card > header .qual { font: 600 9.5px Inter, sans-serif; letter-spacing: .6px; padding: 1px 6px; border-radius: 4px; color: #e9c27a; background: rgba(215,181,109,.12); border: 1px solid rgba(215,181,109,.3); white-space: nowrap; }
