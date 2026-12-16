@@ -115,7 +115,7 @@
       else eff = ' Fuel banked.';
     }
     if (d.kind === 'ammo' && LB.lines && LB.lines.hastenWave) {   // v12.0.84 AMMO RUN (v12.1: "an ammo drop speeds up the next wave"), either side
-      try { var hw = LB.lines.hastenWave(side, 0.4); if (hw) { stats.ammoRuns = (stats.ammoRuns || 0) + 1; var wi = LB.lines.waveInfo(side); eff += (eff ? '' : ' ') + 'Next reinforcement wave in ' + Math.ceil(wi.t) + ' s' + (wi.cut ? ' (supply line cut)' : '') + '.'; } } catch (_) {}
+      try { var hw = LB.lines.hastenWave(side, 0.4); if (hw) { stats.ammoRuns = (stats.ammoRuns || 0) + 1; var wi = LB.lines.waveInfo(side); eff += (eff && !/ $/.test(eff) ? ' ' : '') + 'Next reinforcement wave in ' + Math.ceil(wi.t) + ' s' + (wi.cut ? ' (supply line cut)' : '') + '.'; } } catch (_) {}
     }
     stats.lastResult = sideName(side) + ' captured ' + KINDS[d.kind].label + (me || eff ? '.' + eff : '.');   // v12.0.84: ammo wave note for either side
     radio(side, sideName(side) + ' SQUAD: "' + KINDS[d.kind].label + ' crate secured."' + (me || d.kind === 'ammo' ? eff : '') + ' (SIMULATED · game FX)');
@@ -196,7 +196,7 @@
       '<tbody><tr data-s="-1"><td class="b">Bulls</td>' + KLIST.map(function (k) { return '<td data-k="' + k + '">0</td>'; }).join('') + '</tr>' +
       '<tr data-s="1"><td class="r">Bears</td>' + KLIST.map(function (k) { return '<td data-k="' + k + '">0</td>'; }).join('') + '</tr></tbody></table>' +
       '<div class="sup-row"><button type="button" id="supCall">Call supply drop</button><span id="supStatus" class="sup-status">Next drop soon</span></div>' +
-      '<div class="th-note">Crates are a game layer: they never change price, armies or the front. Your side wins intel = fog lifted 30 s, ammo = cooldowns −30% and that side's next reinforcement wave 40% sooner (waves are visual only), power-up = a random power-up (Double Points, Rapid Reload, Combo Lock or Moon Fuel; +25 Moon Shot charge with ?powerups=0).</div>';
+      '<div class="th-note">Crates are a game layer: they never change price, armies or the front. Your side wins intel = fog lifted 30 s, ammo = cooldowns −30% and its next reinforcement wave 40% sooner (waves are visual only), power-up = a random power-up (Double Points, Rapid Reload, Combo Lock or Moon Fuel; +25 Moon Shot charge with ?powerups=0).</div>';
     var host = doc.querySelector('#sheet-map .sheet-body');
     if (host) { var tb = doc.getElementById('theaterBar'); if (tb && tb.parentNode === host) host.insertBefore(p, tb.nextSibling); else host.insertBefore(p, host.firstChild); }
     else {   // v12.0.5: no dock sheet (?dock=0) → a WAR SYSTEMS drawer instead of a hidden panel

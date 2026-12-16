@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.83',
-    codename: 'CONTACT REPORT',
+    version: 'v12.0.84',
+    codename: 'AMMO RUN',
     date: '2026-12-16'
   });
 
