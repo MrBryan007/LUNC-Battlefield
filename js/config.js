@@ -88,9 +88,9 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.82',
-    codename: 'LAST KNOWN',
-    date: '2026-12-15'
+    version: 'v12.0.83',
+    codename: 'CONTACT REPORT',
+    date: '2026-12-16'
   });
 
   const config = {
