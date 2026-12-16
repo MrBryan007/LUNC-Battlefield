@@ -9,7 +9,8 @@
 - Kill switch `?contacts=0` (also off with `?ghosts=0` / `?fow=0` / `?theaters=0`). Game/view layer only: no change to price, the market-driven armies or front, data-truth labels, Moon Shot, Commander, v11.4 HUD/dock, Hide UI, quality tiers or other flags.
 - New `tests/contacts-harness.js` (Spectator text, in-sight chips, LAST KNOWN rows with grid and heading, one throttled SIMULATED radio call, badge, fly-to, name escaping, Spectator hides badge, `?contacts=0`); loads probe gains `?contacts=0`; stabilization-smoke checks the wiring.
 - Tests 12/16: node --check on all JS in js/ and tests/; p0-hardening, progression-persist, stabilization-smoke ALL PASS; browser XSS regression ALL PASS (local); contacts harness ALL PASS on MEDIUM, phone LOW 390x844 and ?contacts=0; 34 headless loads (HIGH/MEDIUM/LOW/iPhone 390x844 + 30 kill-switch loads incl. ?contacts=0): 0 page errors.
-- Build hours (real timestamps, 12/16 cycle 1): see the hour log below; day total vs the 2-4 h target is in the last entry of the day.
+- Deployed 12/16: PR #31 feat/v11.1-perf -> main, CI green; main eba7029; Pages served v12.0.83 from 06:42 PT; live loads (HIGH desktop, iPhone 390x844) 0 page errors; live contacts harness ALL PASS.
+- Build hours (real timestamps, 12/16 cycle 1): planning 06:07:57-06:09:38, building 06:09:38-06:09:38 (carried-over code needed no fixes; the re-date is in the testing window), testing 06:09:38-06:38:13, deploying 06:38:13-06:45:00 PT. Cycle 1 = 0.62 h. Day total so far 0.62 h vs the 2-4 h target (under; cycle 2 follows).
 
 ## v12.0.82 — LAST KNOWN: fog of war remembers the enemies you have seen (2026-12-15, AI build)
 - v12.1 War Systems, fog of war "ghosted last-known enemies": until now a ghost was a 4 px square on the map insets, only for ships and jets, recorded even for enemies you never saw, and there was nothing in the 3D world.
