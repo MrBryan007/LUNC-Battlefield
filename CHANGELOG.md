@@ -1,5 +1,16 @@
 # Changelog
 
+## v12.0.83 — CONTACT REPORT: fog-of-war contacts you can act on, in the Intel sheet (2026-12-16, AI build; carried over from 12/15 cycle 2)
+- Carried over: this slice was built on 12/15 (cycle 2, local ai/2026-12-15-2) but was not tested, merged or deployed that day. Its phase timestamps were not recorded, so it has no 12/15 build-hours entries; today (12/16 cycle 1) it was reviewed, tested, re-dated and shipped.
+- Follow-up to v12.0.82 LAST KNOWN: the contact memory was only visible as markers. New `js/ui/contacts.js` + `css/contacts.css`: a CONTACTS card at the top of the Intel sheet. It shows IN SIGHT counts by kind, then the LAST KNOWN list (newest first) with kind glyph, grid square, compass heading, age in seconds with an age bar, and Fly ▸. Tapping a row flies the camera to the last known spot and pings the tactical map (local ping only). With Spectator full vision on, the card says fog of war is off and how to turn it on.
+- Radio: a SIMULATED "Lost contact, enemy <kind>, grid <grid>, last heading <dir>. Marking last known." call (Overwatch, your side) when an enemy you have seen slips into fog; throttled to one call per 5 s overall and per 12 s per kind.
+- Intel dock button: a badge with the live LAST KNOWN count (hidden at 0, in Spectator and in Hide UI).
+- `js/theaters/fow.js` adds `sighted()` (enemy contacts in sight on the last fog tick).
+- Kill switch `?contacts=0` (also off with `?ghosts=0` / `?fow=0` / `?theaters=0`). Game/view layer only: no change to price, the market-driven armies or front, data-truth labels, Moon Shot, Commander, v11.4 HUD/dock, Hide UI, quality tiers or other flags.
+- New `tests/contacts-harness.js` (Spectator text, in-sight chips, LAST KNOWN rows with grid and heading, one throttled SIMULATED radio call, badge, fly-to, name escaping, Spectator hides badge, `?contacts=0`); loads probe gains `?contacts=0`; stabilization-smoke checks the wiring.
+- Tests 12/16: node --check on all JS in js/ and tests/; p0-hardening, progression-persist, stabilization-smoke ALL PASS; browser XSS regression ALL PASS (local); contacts harness ALL PASS on MEDIUM, phone LOW 390x844 and ?contacts=0; 34 headless loads (HIGH/MEDIUM/LOW/iPhone 390x844 + 30 kill-switch loads incl. ?contacts=0): 0 page errors.
+- Build hours (real timestamps, 12/16 cycle 1): see the hour log below; day total vs the 2-4 h target is in the last entry of the day.
+
 ## v12.0.82 — LAST KNOWN: fog of war remembers the enemies you have seen (2026-12-15, AI build)
 - v12.1 War Systems, fog of war "ghosted last-known enemies": until now a ghost was a 4 px square on the map insets, only for ships and jets, recorded even for enemies you never saw, and there was nothing in the 3D world.
 - `js/theaters/fow.js` contact memory: every enemy ship, jet, periscope sub, fort, supply column and squad you actually see is remembered with its position and heading. When it slips into fog it becomes a ghost at its last seen spot that ages out by kind (jets 25 s; ships, subs, columns, squads 45 s; forts 120 s). Re-sighting clears it, a destroyed or departed target drops it, and an enemy you never saw leaves no ghost. A sub that dives leaves a ghost. Memory resets on a side swap or hot-seat turn.

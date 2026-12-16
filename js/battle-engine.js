@@ -271,6 +271,7 @@
         if (LUNCBattle.wxCombat) { try { LUNCBattle.wxCombat.update(); } catch (e) { if (!drawFrame._wxErr) { drawFrame._wxErr = 1; console.warn('[wx-combat]', e); } } }
         if (LUNCBattle.fow) { try { LUNCBattle.fow.update(); } catch (e) { if (!drawFrame._fowErr) { drawFrame._fowErr = 1; console.warn('[fow]', e); } } }
         if (LUNCBattle.fowGhosts) { try { LUNCBattle.fowGhosts.update(); } catch (e) { if (!drawFrame._fghErr) { drawFrame._fghErr = 1; console.warn('[fow-ghosts]', e); } } }   // v12.0.82
+        if (LUNCBattle.contacts) { try { LUNCBattle.contacts.update(); } catch (e) { if (!drawFrame._ctErr) { drawFrame._ctErr = 1; console.warn('[contacts]', e); } } }   // v12.0.83
         if (LUNCBattle.powerups) { try { LUNCBattle.powerups.update(); } catch (e) { if (!drawFrame._puErr) { drawFrame._puErr = 1; console.warn('[powerups]', e); } } }   // v12.0.42
         if (LUNCBattle.brevity) { try { LUNCBattle.brevity.update(); } catch (e) { if (!drawFrame._bErr) { drawFrame._bErr = 1; console.warn('[brevity]', e); } } }   // v12.0.40
         if (LUNCBattle.voice) { try { LUNCBattle.voice.update(); } catch (e) { if (!drawFrame._vErr) { drawFrame._vErr = 1; console.warn('[voice]', e); } } }
