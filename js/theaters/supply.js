@@ -196,7 +196,7 @@
       '<tbody><tr data-s="-1"><td class="b">Bulls</td>' + KLIST.map(function (k) { return '<td data-k="' + k + '">0</td>'; }).join('') + '</tr>' +
       '<tr data-s="1"><td class="r">Bears</td>' + KLIST.map(function (k) { return '<td data-k="' + k + '">0</td>'; }).join('') + '</tr></tbody></table>' +
       '<div class="sup-row"><button type="button" id="supCall">Call supply drop</button><span id="supStatus" class="sup-status">Next drop soon</span></div>' +
-      '<div class="th-note">Crates are a game layer: they never change price, armies or the front. Your side wins intel = fog lifted 30 s, ammo = cooldowns −30% and its next reinforcement wave 40% sooner (waves are visual only), power-up = a random power-up (Double Points, Rapid Reload, Combo Lock or Moon Fuel; +25 Moon Shot charge with ?powerups=0).</div>';
+      '<div class="th-note">Crates are a game layer: they never change price, armies or the front. Your side wins intel = fog lifted 30 s, ammo = cooldowns −30%' + (qs.get('ammorun') === '0' || qs.get('lines') === '0' ? '' : ' and its next reinforcement wave 40% sooner (either side; waves are visual only)') + ', power-up = a random power-up (Double Points, Rapid Reload, Combo Lock or Moon Fuel; +25 Moon Shot charge with ?powerups=0).</div>';
     var host = doc.querySelector('#sheet-map .sheet-body');
     if (host) { var tb = doc.getElementById('theaterBar'); if (tb && tb.parentNode === host) host.insertBefore(p, tb.nextSibling); else host.insertBefore(p, host.firstChild); }
     else {   // v12.0.5: no dock sheet (?dock=0) → a WAR SYSTEMS drawer instead of a hidden panel

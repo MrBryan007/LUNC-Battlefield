@@ -56,6 +56,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     Fl(r.mine && r.mine.winner === (r.mine.winner) && !r.mine.err, 'capture mine ' + JSON.stringify(r.mine));
     if (name === 'off') {
       Fl(Math.abs(r.mineW1 - r.mineW0) < 3 && !/Next reinforcement/.test(r.last), 'off but wave hastened ' + r.mineW0 + '->' + r.mineW1 + ' ' + r.last);
+      Fl(!/40% sooner/.test(r.note), 'off but panel note claims 40% sooner');
     } else {
       const exp = Math.max(Math.min(r.mineW0, 3), r.mineW0 * 0.6);
       Fl(r.mineW0 > 6 && Math.abs(r.mineW1 - exp) < 3, 'my ammo wave ' + r.mineW0 + ' -> ' + r.mineW1 + ' expected ~' + exp.toFixed(1));
