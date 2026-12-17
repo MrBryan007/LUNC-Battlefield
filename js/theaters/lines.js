@@ -176,6 +176,14 @@
   LB.lines = {
     isEnabled: function () { return enabled && ready; }, update: update, isCut: isCut, rebuildNow: rebuildNow, raid: raid,
     launchWave: function (s) { if (ready) launchWave(s == null ? playerSide() : s); },
+    hastenWave: function (side, frac) {   // v12.0.84 AMMO RUN: an ammo crate pulls this side's next reinforcement wave forward
+      if (!ready || qs.get('ammorun') === '0') return null;
+      var k = String(side < 0 ? -1 : 1), before = waveT[k];
+      waveT[k] = Math.max(Math.min(before, 3), before * (1 - Math.max(0, Math.min(0.9, frac == null ? 0.4 : frac))));
+      stats.hastened = (stats.hastened || 0) + 1; renderUi();
+      return { before: +before.toFixed(1), after: +waveT[k].toFixed(1) };
+    },
+    waveInfo: function (side) { var k = String(side < 0 ? -1 : 1); return { t: +waveT[k].toFixed(1), cut: isCut(side < 0 ? -1 : 1) }; },
     depots: function () { return depots.map(function (d) { return { side: d.side, x: d.x, z: d.z, role: d.role, hp: d.hp, repair: d.repair }; }); },
     _waves: function () { return waves.map(function (W) { return { id: W.id, side: W.side, x: W.x, z: ROAD_Z, st: W.st }; }); },   // v12.0.82 fog-of-war contact memory
     getStats: function () { return Object.assign({ waves: waves.length, waveT: Object.assign({}, waveT) }, stats); },
