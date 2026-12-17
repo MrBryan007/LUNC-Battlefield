@@ -115,7 +115,7 @@
       else eff = ' Fuel banked.';
     }
     if (d.kind === 'ammo' && LB.lines && LB.lines.hastenWave) {   // v12.0.84 AMMO RUN (v12.1: "an ammo drop speeds up the next wave"), either side
-      try { var hw = LB.lines.hastenWave(side, 0.4); if (hw) { stats.ammoRuns = (stats.ammoRuns || 0) + 1; var wi = LB.lines.waveInfo(side); eff += (eff && !/ $/.test(eff) ? ' ' : '') + 'Next reinforcement wave in ' + Math.ceil(wi.t) + ' s' + (wi.cut ? ' (supply line cut)' : '') + '.'; } } catch (_) {}
+      try { var hw = LB.lines.hastenWave(side, 0.4); if (hw) { stats.ammoRuns = (stats.ammoRuns || 0) + 1; var wi = LB.lines.waveInfo(side); eff += (/ $/.test(eff) ? '' : ' ') + 'Next reinforcement wave in ' + Math.ceil(wi.t) + ' s' + (wi.cut ? ' (supply line cut)' : '') + '.'; } } catch (_) {}
     }
     stats.lastResult = sideName(side) + ' captured ' + KINDS[d.kind].label + (me || eff ? '.' + eff : '.');   // v12.0.84: ammo wave note for either side
     radio(side, sideName(side) + ' SQUAD: "' + KINDS[d.kind].label + ' crate secured."' + (me || d.kind === 'ammo' ? eff : '') + ' (SIMULATED · game FX)');

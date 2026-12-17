@@ -3,7 +3,7 @@
 // keeps the 30 % cooldown cut; fuel crates don't touch waves; ?ammorun=0 = old behaviour.
 const { chromium } = require('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core');
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/index.html';
-const OUT = process.env.OUT || '/workspace/lunc-shots/2026-12-16';
+const OUT = process.env.OUT || '/workspace/lunc-shots/2026-12-17';
 require('fs').mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
@@ -63,6 +63,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
       const exp2 = Math.max(Math.min(r.theirsW0, 3), r.theirsW0 * 0.6);
       Fl(r.theirsW0 > 6 && Math.abs(r.theirsW1 - exp2) < 3, 'enemy ammo wave ' + r.theirsW0 + ' -> ' + r.theirsW1 + ' expected ~' + exp2.toFixed(1));
       Fl(/Next reinforcement wave in \d+ s/.test(r.last2), 'enemy result ' + r.last2);
+      Fl(!/\.(Next|Cooldowns)/.test(r.last) && !/\.(Next|Cooldowns)/.test(r.last2), 'result spacing ' + r.last + ' | ' + r.last2);
       Fl(Math.abs(r.fuelW1 - r.fuelW0) < 3, 'fuel changed wave ' + r.fuelW0 + ' -> ' + r.fuelW1);
       Fl(r.floor >= 2.9 && r.floor <= 3.2, 'floor ' + r.floor);
       Fl(/40% sooner/.test(r.note), 'panel note');
