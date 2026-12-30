@@ -16,7 +16,7 @@
 
   var SKY_FRAG = [
     'uniform vec3 zenith; uniform vec3 horizon; uniform vec3 ground; uniform vec3 sunDir; uniform vec3 sunColor;',
-    'uniform float time; uniform float clouds; varying vec3 vDir;',
+    'uniform float time; uniform float clouds; uniform float horizonHaze; uniform vec3 cloudTint; varying vec3 vDir;',
     'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
     'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
     '  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }',
@@ -26,13 +26,14 @@
     '  float t = clamp(y, 0.0, 1.0);',
     '  vec3 col = mix(horizon, zenith, pow(t, 0.55));',
     '  col = mix(col, ground, smoothstep(0.0, -0.12, y));',
+    '  if (horizonHaze > 0.0) { float hz = pow(1.0 - clamp(abs(y), 0.0, 1.0), 5.5); col = mix(col, horizon * 1.18, hz * horizonHaze); }',
     '  float sd = max(dot(d, normalize(sunDir)), 0.0);',
     '  col += sunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.6 + pow(sd, 900.0) * 6.0);',
     '  if (clouds > 0.0 && y > 0.0) {',
     '    vec2 uv = d.xz / (y + 0.18) * 1.6 + vec2(time * 0.006, time * 0.002);',
     '    float c = smoothstep(0.48, 0.82, fbm(uv));',
     '    float lit = 0.75 + 0.25 * pow(sd, 3.0);',
-    '    col = mix(col, mix(horizon * 1.05, vec3(1.0, 0.96, 0.9), 0.55) * lit, c * clouds * smoothstep(0.0, 0.25, y));',
+    '    col = mix(col, mix(horizon * 1.05, cloudTint, 0.55) * lit, c * clouds * smoothstep(0.0, 0.25, y));',
     '  }',
     '  gl_FragColor = vec4(col, 1.0);',
     '}'
@@ -47,7 +48,15 @@
     var group = new THREE.Group();
     group.name = 'atmosphere-v10';
 
-    var palette = {
+    var deadx = true;
+    try { deadx = new URLSearchParams(global.location.search).get('deadx') !== '0'; } catch (_) {}
+    var palette = deadx ? {
+      zenith: new THREE.Color(0x111922),
+      horizon: new THREE.Color(0xaab9c7),
+      ground: new THREE.Color(0x0c1117),
+      sun: new THREE.Color(0xd2e2f0),
+      fog: new THREE.Color(0x5d6d7c)
+    } : {
       zenith: new THREE.Color(0x3d6a9a),
       horizon: new THREE.Color(0xd8c7a2),
       ground: new THREE.Color(0x6d6a55),
@@ -65,7 +74,9 @@
         sunDir: { value: sunDir },
         sunColor: { value: palette.sun.clone().convertSRGBToLinear() },
         time: { value: 0 },
-        clouds: { value: tier === 'LOW' ? 0.55 : 0.85 }
+        clouds: { value: deadx ? (tier === 'LOW' ? 0.62 : 0.92) : (tier === 'LOW' ? 0.55 : 0.85) },
+        horizonHaze: { value: deadx ? 0.52 : 0.0 },
+        cloudTint: { value: new THREE.Color(deadx ? 0x3b4856 : 0xfff5e6).convertSRGBToLinear() }
       },
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,
@@ -93,7 +104,7 @@
     var Mats = LB.materials;
     var PT = LB.proctex;
     var skirtMat = new THREE.MeshStandardMaterial({
-      color: 0x55603f, roughness: 1, metalness: 0,
+      color: deadx ? 0x1b2229 : 0x55603f, roughness: 1, metalness: 0,
       map: PT ? PT.groundDetail(THREE, 60, 60) : null
     });
     var skirt = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1), skirtMat);
@@ -121,15 +132,48 @@
       return mesh;
     }
     if (tier !== 'LOW' || !mobile) {
-      group.add(ridge(230, 26, 0x4f5c48, 1.7, mobile ? 28 : 48));
+      group.add(ridge(230, 26, deadx ? 0x222c36 : 0x4f5c48, 1.7, mobile ? 28 : 48));
     }
-    group.add(ridge(320, 46, 0x5f6c70, 4.1, mobile ? 24 : 40));
+    group.add(ridge(320, 46, deadx ? 0x2d3a46 : 0x5f6c70, 4.1, mobile ? 24 : 40));
+
+    // Dead Exchange ground-hugging height fog cards (low-cost volumetric haze near the street)
+    var heightFogCards = [];
+    if (deadx) {
+      var fc = document.createElement('canvas'); fc.width = 128; fc.height = 128;
+      var fg = fc.getContext('2d');
+      var fgr = fg.createRadialGradient(64, 64, 4, 64, 64, 62);
+      fgr.addColorStop(0, 'rgba(154,168,182,0.52)');
+      fgr.addColorStop(0.55, 'rgba(125,140,154,0.22)');
+      fgr.addColorStop(1, 'rgba(125,140,154,0)');
+      fg.fillStyle = fgr; fg.fillRect(0, 0, 128, 128);
+      var fogTex = new THREE.CanvasTexture(fc);
+      var nCards = (tier === 'LOW' || mobile) ? 2 : 6;
+      var cardGeo = new THREE.PlaneGeometry(58, 13);
+      for (var ci = 0; ci < nCards; ci++) {
+        var cm = new THREE.MeshBasicMaterial({
+          map: fogTex, transparent: true, opacity: (tier === 'LOW' || mobile) ? 0.09 : (0.08 + (ci % 2) * 0.03),
+          depthWrite: false, side: THREE.DoubleSide, fog: true
+        });
+        var card = new THREE.Mesh(cardGeo, cm);
+        var cx = -42 + ci * (nCards > 2 ? 17 : 84);
+        var cz = (ci % 2 === 0 ? -1 : 1) * (16 + (ci % 3) * 8);
+        card.position.set(cx, 3.4 + (ci % 2) * 1.1, cz);
+        card.rotation.y = (ci % 2 === 0 ? 0.25 : -0.25) + ci * 0.4;
+        card.userData = { baseX: cx, baseZ: cz, phase: ci * 1.37 };
+        card.name = 'deadx-height-fog-' + ci;
+        group.add(card);
+        heightFogCards.push(card);
+      }
+    }
 
     scene.add(group);
 
     // Fog + background matched to horizon haze
     scene.background = palette.fog.clone();
-    scene.fog = new THREE.Fog(palette.fog.getHex(), mobile ? 95 : 115, mobile ? 320 : 400);
+    var fogDensity = mobile ? 0.0046 : 0.0038;
+    scene.fog = deadx
+      ? new THREE.FogExp2(palette.fog.getHex(), fogDensity)
+      : new THREE.Fog(palette.fog.getHex(), mobile ? 95 : 115, mobile ? 320 : 400);
     if (camera) {
       camera.far = Math.max(camera.far, 900);
       camera.updateProjectionMatrix();
@@ -141,11 +185,19 @@
       if (cam) sky.position.copy(cam.position);
       var toScreen = !(LB.postfx && LB.postfx.isActive && LB.postfx.isActive());
       if (toScreen !== lastScreenMode) { lastScreenMode = toScreen; patchEncoding(toScreen); }
+      if (heightFogCards.length) {
+        var t = now || 0;
+        for (var hi = 0; hi < heightFogCards.length; hi++) {
+          var hc = heightFogCards[hi];
+          hc.position.x = hc.userData.baseX + Math.sin(t * 0.09 + hc.userData.phase) * 3.2;
+          hc.position.z = hc.userData.baseZ + Math.cos(t * 0.07 + hc.userData.phase) * 2.1;
+        }
+      }
     }
 
     return {
-      group: group, sky: sky, sunDir: sunDir, palette: palette, update: update,
-      fog: { fogColor: palette.fog.getHex(), background: palette.fog.getHex() }
+      group: group, sky: sky, sunDir: sunDir, palette: palette, update: update, deadExchange: deadx, heightFogCount: heightFogCards.length,
+      fog: { fogColor: palette.fog.getHex(), background: palette.fog.getHex(), exp2: deadx, density: deadx ? fogDensity : null }
     };
   }
 
@@ -169,9 +221,10 @@
     var v = 0.5 - Math.asin(d.y) / Math.PI;
     var sx = (1 - u) * W, sy = v * H;
     var sg = g.createRadialGradient(sx, sy, 0, sx, sy, 40);
-    sg.addColorStop(0, 'rgba(255,240,210,1)');
-    sg.addColorStop(0.15, 'rgba(255,220,170,0.6)');
-    sg.addColorStop(1, 'rgba(255,220,170,0)');
+    var isDx = !!atmo.deadExchange;
+    sg.addColorStop(0, isDx ? 'rgba(205,222,238,0.85)' : 'rgba(255,240,210,1)');
+    sg.addColorStop(0.15, isDx ? 'rgba(165,186,206,0.45)' : 'rgba(255,220,170,0.6)');
+    sg.addColorStop(1, isDx ? 'rgba(165,186,206,0)' : 'rgba(255,220,170,0)');
     g.fillStyle = sg; g.fillRect(0, 0, W, H);
     var t = new THREE.CanvasTexture(c);
     t.mapping = THREE.EquirectangularReflectionMapping;

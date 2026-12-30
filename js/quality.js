@@ -126,7 +126,7 @@
       textureLodHooks: { maxAnisotropy: 2, preferCompressed: false }
     })),
     HIGH: Object.freeze(clonePreset({
-      pixelRatioCap: 1.6,
+      pixelRatioCap: 1.5,
       renderScale: 1.0,
       shadows: 'soft',
       shadowMapSize: 2048,
@@ -153,7 +153,7 @@
       textureLodHooks: { maxAnisotropy: 4, preferCompressed: false }
     })),
     ULTRA: Object.freeze(clonePreset({
-      pixelRatioCap: 1.8,
+      pixelRatioCap: 1.75,
       renderScale: 1.0,
       shadows: 'soft',
       shadowMapSize: 2048,
@@ -192,29 +192,44 @@
     }
   }
 
-  function hardwareScore() {
+  function detectGpuName(renderer) {
+    try {
+      var gl = renderer && renderer.getContext ? renderer.getContext() : null;
+      if (!gl) return '';
+      var ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+    } catch (_) { return ''; }
+  }
+
+  function hardwareScore(renderer) {
     var dpr = global.devicePixelRatio || 1;
     var w = global.innerWidth || 1280;
     var h = global.innerHeight || 720;
     var cores = (navigator && navigator.hardwareConcurrency) || 4;
     var mobile = isMobileFlag();
     var mem = (navigator && navigator.deviceMemory) || 0;
+    var ua = (navigator && navigator.userAgent) || '';
+    var isMacDesktop = !mobile && /Macintosh|Mac OS X/i.test(ua);
+    var gpu = detectGpuName(renderer);
+    var isAppleSilicon = /Apple M[1-9]|Apple GPU/i.test(gpu) || (isMacDesktop && cores >= 8);
+    var isDesktopGpu = /NVIDIA|GeForce|RTX|GTX|Radeon|AMD|Apple M[1-9]/i.test(gpu);
     var score = 0;
     if (mobile) score -= 2;
-    // Retina tax: interactive headroom on high-dPR displays (MacBook etc.)
-    if (dpr >= 1.5) score -= 1;
+    // PC-first Retina tuning: DPR is capped at 1.5 on HIGH so Apple Silicon / desktop GPUs hold 60 fps
+    if (isAppleSilicon || isDesktopGpu) score += 2;
+    else if (dpr >= 1.5 && cores < 8) score -= 1;
     else if (dpr <= 1.25) score += 1;
     if (w * h >= 1920 * 1080) score += 1;
-    if (w * h <= 1280 * 720) score -= 1;
+    if (w * h < 1280 * 720) score -= 1;
     if (cores >= 8) score += 1;
     if (cores <= 4) score -= 1;
     if (mem && mem <= 4) score -= 1;
     if (mem && mem >= 8) score += 1;
-    return { score: score, dpr: dpr, cores: cores, mobile: mobile, mem: mem, res: w + 'x' + h };
+    return { score: score, dpr: dpr, cores: cores, mobile: mobile, mem: mem, res: w + 'x' + h, gpu: gpu, appleSilicon: isAppleSilicon };
   }
 
   function pickInitialAuto(renderer) {
-    var hw = hardwareScore();
+    var hw = hardwareScore(renderer);
     var score = hw.score;
     try {
       if (renderer && renderer.info && renderer.info.memory) {
@@ -447,18 +462,22 @@
       }
     }
 
-    // Lighting complexity: scale fill / hemi / rim / accents for PBR (v9.2)
+    // Lighting complexity: scale fill / hemi / rim / accents for PBR (v9.2; Dead Exchange heavier shadows v12.0.85)
+    var dxLight = true;
+    try { dxLight = new URLSearchParams(global.location.search).get('deadx') !== '0'; } catch (_) {}
     if (fillRef) {
       if (p.lightingComplexity === 'low') fillRef.intensity = 0.14;
       else if (p.lightingComplexity === 'medium') fillRef.intensity = 0.2;
       else if (p.lightingComplexity === 'ultra') fillRef.intensity = 0.3;
       else fillRef.intensity = 0.26;
+      if (dxLight) fillRef.intensity *= 0.68;
     }
     if (hemiRef) {
       if (p.lightingComplexity === 'low') hemiRef.intensity = 0.62;
       else if (p.lightingComplexity === 'medium') hemiRef.intensity = 0.5;
       else if (p.lightingComplexity === 'ultra') hemiRef.intensity = 0.48;
       else hemiRef.intensity = 0.48;
+      if (dxLight) hemiRef.intensity *= 0.70;
     }
     if (rimRef) {
       if (p.lightingComplexity === 'low') rimRef.intensity = 0.08;
@@ -650,7 +669,7 @@
     overlayEl.className = 'perf-overlay';
     overlayEl.setAttribute('aria-hidden', 'true');
     overlayEl.innerHTML =
-      '<div class="perf-title">PERF · v9.4.16</div>' +
+      '<div class="perf-title">PERF · ' + ((LB.config && LB.config.BUILD) || 'v12') + '</div>' +
       '<div class="perf-section" id="perfGfx"></div>' +
       '<div class="perf-section" id="perfAssets"></div>' +
       '<div class="perf-section perf-feeds" id="perfFeeds"></div>';
@@ -689,7 +708,7 @@
       } catch (_) { stallHtml = ''; }
       gfx.innerHTML =
         '<div>FPS <b>' + st.fps.toFixed(0) + '</b> · avg <b>' + st.frameMs.toFixed(1) + 'ms</b> · 1%low≈ <b>' + st.low1pctMs.toFixed(1) + 'ms</b></div>' +
-        '<div>Scale <b>' + st.renderScale.toFixed(2) + '</b> · dPR <b>' + st.pixelRatio.toFixed(2) + '</b> · <b>' + st.label + '</b></div>' +
+        '<div>Tier <b>' + st.label + '</b> · Scale <b>' + st.renderScale.toFixed(2) + '</b> · dPR <b>' + (global.devicePixelRatio || 1).toFixed(2) + ' → ' + st.pixelRatio.toFixed(2) + '</b></div>' +
         '<div>Renderer prefer <b>' + preferLabel + '</b> · Active <b>' + activeBackend + '</b></div>' +
         '<div>WebGPU available <b>' + gpuLabel + '</b></div>' +
         (fb ? '<div>Fallback <b>' + String(fb).replace(/[<>]/g, '') + '</b></div>' : '') +

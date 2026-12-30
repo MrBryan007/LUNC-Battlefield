@@ -1,5 +1,33 @@
 # Changelog
 
+## v12.0.87 — WET STREETS: Dead Exchange Slice 2 wet reflective asphalt (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 2 (`js/fx/wet-streets.js`, `js/fx/roads.js`, `js/battle-engine.js`):
+  - Added a 7.6 m wide wet asphalt boulevard (`deadx-wet-avenue`) along the central front with double yellow center lines, edge lines, and crosswalks conformed to terrain height with `polygonOffset` (zero z-fighting).
+  - Generated 512×512 procedural PBR albedo, noise puddle-masked roughness (`0.04` mirror puddles vs `0.62` damp aggregate), and aggregate-vs-flat-puddle normal maps.
+  - Added shimmering stretched additive reflection streaks (`deadx-wet-streaks`) under fires and exchange-sign anchors across all tiers.
+  - Added quarter-resolution planar reflection (`deadx-planar-reflection`) rendered every other frame on HIGH/ULTRA desktop, blended through the puddle mask + Fresnel grazing angle + subtle water ripple distortion.
+  - Side supply roads in `js/fx/roads.js` maintain a damp sheen when wet streets are active.
+  - Kill switch `?wetstreets=0`. New `tests/wet-streets-harness.js`; side-by-side comparison saved at `/workspace/lunc-reports/2026-12-30-deadx-3-wetstreets.png`.
+- Build hours logged today (2026-12-30, cycle 3): 0.18 h (today cumulative: 0.73 h).
+
+## v12.0.86 — PC READY: PC & MacBook Ready foundation (2026-12-30, AI build; PC-first)
+- Promoted Slice 2 (PC-only focus for now, baseline = Apple M1 MacBook Pro 8-core GPU / 8 GB RAM / 2560×1600 Retina scaled 1280×800@2x):
+  - `js/quality.js`: capped `HIGH.pixelRatioCap` to `1.5` (and `ULTRA` to `1.75`) for steady 60 fps on Retina displays; upgraded `hardwareScore()` / `pickInitialAuto()` with Apple Silicon & desktop GPU detection so M1 MacBook Pro lands cleanly on `AUTO · HIGH` (never `ULTRA`); updated `?perf=1` overlay to display live build version, **Tier**, **FPS**, **Scale**, and **native → effective dPR**.
+  - `js/ui/desktop-controls.js` + `css/battlefield.css`: full keyboard & mouse controls (`?` keybinds + mouse sensitivity & Invert-Y overlay saved to `localStorage`, `F` fullscreen, `H` Hide UI, `M` tactical map, `Q/E` frame-rate-independent camera orbit for 120 Hz ProMotion, `0/Home` camera reset, `Esc` release pointer lock / close overlay), MacBook trackpad pinch-zoom & two-finger/Ctrl+click right-click without middle-mouse reliance, safe pointer-lock API for upcoming FPS/sniper slices, macOS Safari/Chrome WebAudio unlock, `overscroll-behavior: none` (no page bounce), and ultrawide/DPR resize guard.
+  - Kill switch `?desktop=0`.
+  - New `tests/desktop-ready-harness.js` covering 1280×800@2x (M1 MBP), 1440×900 (MBA), 1512×982@2x, 1728×1117@2x, 1920×1080, 2560×1440, `?desktop=0`, and 390×844 mobile 0-error check.
+- Build hours logged today (2026-12-30, cycle 2): 0.19 h (today cumulative: 0.55 h).
+
+## v12.0.85 — DEAD EXCHANGE: grade & atmosphere (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 1 (tracked in `docs/DEAD-EXCHANGE.md`, PC-first visual overhaul toward `slide07.png`):
+  - `js/postfx.js`: single-uniform `deadExchange` preset inside the existing composite shader (no second bloom chain, no shader recompile on toggle). Adds an AgX-like filmic curve (`filmicDeadX`), selective desaturation into cool blue-gray near-black shadows while preserving warm orange/red fires and bright saturated neon emissives, deeper vignette, subtle animated film grain, and raised bloom prefilter threshold (`>= 0.96`) so gray fog and sky haze never glow.
+  - `js/atmosphere.js`: pale blue-gray overcast sky dome with brighter horizon haze corridor, cool dark slate ground skirt and ridges, `THREE.FogExp2` matched to the cool horizon, cool PMREM IBL equirect, and low-cost drifting ground-hugging height fog cards (`deadx-height-fog-*`).
+  - `js/battle-engine.js`, `js/quality.js`, `js/fx/battlefield-look.js`: cool overcast key/hemi/fill/rim light rig with heavier shadows (scaled hemi/fill in quality presets), lower moody exposure, and LOW/phone fallback with `FogExp2` + cool exposure at zero extra passes.
+  - Kill switch `?deadx=0` restores the exact v12.0.84 warm daytime palette, linear `Fog`, and classic post-FX grade.
+  - New `tests/dead-exchange-grade-harness.js`; `tests/stabilization-smoke.js` and `tests/quality-loads-probe.js` updated.
+- Tests: `node --check` all JS, `p0-hardening`, `progression-persist`, `stabilization-smoke`, `xss-browser`, `dead-exchange-grade-harness` (HIGH, `?deadx=0`, iPhone 390×844) all PASS with 0 page errors. Side-by-side comparison saved at `/workspace/lunc-reports/2026-12-30-deadx-1.png`.
+- Build hours logged today (2026-12-30, cycle 1): 0.36 h (plan 0.14 h, build 0.14 h, test 0.08 h).
+
 ## v12.0.84 — AMMO RUN: an ammo crate speeds up the capturing side's next reinforcement wave (2026-12-17, AI build; carried over from 12/16 cycle 2)
 - Carried over: this slice was built on 12/16 (cycle 2, local ai/2026-12-16-2) but was not tested, merged or deployed that day. Its phase timestamps were not recorded, so it has no 12/16 build-hours entries; today (12/17 cycle 1) it was reviewed, fixed, tested, re-dated and shipped.
 - v12.1 Supply drops, the last unshipped piece: "an ammo drop speeds up the next wave". Since v12.0.1 an ammo crate only cut your active cooldowns by 30 % (a stand-in until reinforcement waves existed; waves shipped v12.0.6).
