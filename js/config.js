@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.90',
-    codename: 'DEAD EXCHANGE STREET',
+    version: 'v12.0.91',
+    codename: 'DEAD EXCHANGE FIRE',
     date: '2026-12-30'
   });
 

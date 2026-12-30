@@ -1,5 +1,12 @@
 # Changelog
 
+## v12.0.91 — DEAD EXCHANGE FIRE: Roaring Street Fires, Pooled Lights, Smoke & Embers (?deadfire=0) (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 4 (`js/fx/dead-exchange-fire.js`, `tests/deadfire-harness.js`):
+  - **Roaring street fires**: multi-layered additive turbulent flame tongues + warm ground glow pools attached to the 5 burning vehicle wrecks from `LUNCBattle.finrow.getFireAnchors()`, triggering the Dead Exchange bloom pass and casting blazing orange spill across the wet asphalt.
+  - **Constant-count pooled real PointLights**: created once at init per quality tier (ULTRA 4, HIGH 3, MEDIUM 2, LOW 0) so WebGL shaders never recompile; dynamically bound to the nearest fire anchors with organic multi-frequency flicker.
+  - **Dark-on-top / orange-underneath smoke plumes & rising embers**: preallocated 42-puff oily smoke pool drifting with cross-canyon wind + 120 glowing additive ember sparks on HIGH.
+  - **Kill switch**: `?deadfire=0` disables cleanly; 0 dynamic lights on LOW/mobile.
+
 ## v12.0.90 — DEAD EXCHANGE STREET: Ruined Financial-District Sector (?finrow=0) (2026-12-30, AI build; PC-first)
 - Dead Exchange Slice 3 (`js/fx/dead-exchange-street.js`, `tests/finrow-harness.js`):
   - **Urban canyon skyline**: 29 damaged financial-district skyscrapers flanking the wet boulevard (`|z| >= 7.6`, `x = -56..+56`), plus an iconic stepped Art Deco **LUNC Exchange Spire** rising on the misty `+X` canyon horizon.
