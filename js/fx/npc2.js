@@ -1,5 +1,5 @@
 /* LUNC Battlefield v12.0.88 — NPC Upgrade Slice (npc2body + npc2anim, PC-first realism).
- * Master kill switch: ?npc2=0. Sub-flags: ?npc2body=0, ?npc2anim=0.
+ * Opt-in flag: ?npc2=1 (default OFF until rigged CC0 upgrade beats classic soldier). Sub-flags: ?npc2body=0, ?npc2anim=0.
  * Visual/animation layer only: never touches market data, armies, frontline or DataTruth labels.
  * - Realistic 1.82 m human proportions with connected hierarchical skeleton (hips -> legs/boots + spine -> torso/head/arms/hands)
  * - PBR woven fabric & matte tactical gear materials; distinct Bull (dark charcoal-olive + emerald IFF) vs Bear (urban-ash + crimson IFF) uniforms
@@ -12,7 +12,8 @@
   'use strict';
   var LB = global.LUNCBattle = global.LUNCBattle || {};
   var qs; try { qs = new URLSearchParams(global.location.search); } catch (_) { qs = { get: function () { return null; } }; }
-  var masterOn = qs.get('npc2') !== '0';
+  // Default OFF (opt-in via ?npc2=1) until rigged CC0 upgrade beats the classic v11 rigged soldier at 6 m close-up
+  var masterOn = qs.get('npc2') === '1';
   var bodyOn = masterOn && qs.get('npc2body') !== '0';
   var animOn = masterOn && qs.get('npc2anim') !== '0';
 
@@ -33,30 +34,72 @@
     return cur + d * clamp(dt * rate, 0, 1);
   }
 
-  function makeFabricTex(THREE) {
-    if (fabricTex) return fabricTex;
-    var c = document.createElement('canvas'); c.width = c.height = 128;
+  function srgbCol(THREE, hex) {
+    var c = new THREE.Color(hex);
+    if (c.convertSRGBToLinear) c.convertSRGBToLinear();
+    return c;
+  }
+
+  function makeCamoTex(THREE, faction) {
+    var c = document.createElement('canvas'); c.width = c.height = 256;
     var g = c.getContext('2d');
-    var img = g.createImageData(128, 128);
-    for (var y = 0; y < 128; y++) {
-      for (var x = 0; x < 128; x++) {
-        var weave = ((x + y) & 1) ? 14 : -10;
-        var patch = (Math.sin(x * 0.14) * Math.cos(y * 0.17) + Math.sin((x + y) * 0.08)) * 14;
-        var v = clamp(188 + weave + patch, 110, 240) | 0;
-        var p = (y * 128 + x) * 4;
-        img.data[p] = img.data[p + 1] = img.data[p + 2] = v; img.data[p + 3] = 255;
+    // Authentic faction palettes in sRGB (texture.encoding = sRGBEncoding so r128 decodes linearly)
+    var pal = faction === 'bull'
+      ? ['#3b4d33', '#273623', '#4e5e3d', '#1c2419', '#5a6345']   // Bulls: rich olive / woodland green camo
+      : ['#9b8362', '#6f5940', '#b39a76', '#3d2e24', '#7a352e'];  // Bears: desert tan / umber camo + subtle crimson-earth tone
+    g.fillStyle = pal[0];
+    g.fillRect(0, 0, 256, 256);
+
+    // Organic blotch camo patches (deterministic)
+    for (var i = 0; i < 68; i++) {
+      var s = i * 7.13 + (faction === 'bull' ? 1.7 : 9.3);
+      var cx = hash(s) * 256;
+      var cy = hash(s + 1.9) * 256;
+      var rx = 14 + hash(s + 3.1) * 34;
+      var ry = 10 + hash(s + 4.7) * 24;
+      var rot = hash(s + 6.3) * Math.PI;
+      var colIdx = 1 + ((i * 3) % (pal.length - 1));
+      g.fillStyle = pal[colIdx];
+      // Tile-wrap across 256px edges
+      for (var ox = -256; ox <= 256; ox += 256) {
+        for (var oy = -256; oy <= 256; oy += 256) {
+          g.save();
+          g.translate(cx + ox, cy + oy);
+          g.rotate(rot);
+          g.beginPath();
+          g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+      }
+    }
+
+    // Subtle ripstop fabric weave & dirt micro-grain
+    var img = g.getImageData(0, 0, 256, 256);
+    for (var y = 0; y < 256; y++) {
+      for (var x = 0; x < 256; x++) {
+        var wv = ((x + y) & 1) ? 7 : -7;
+        var gr = ((x % 4 === 0) || (y % 4 === 0)) ? -5 : 0;
+        var p = (y * 256 + x) * 4;
+        img.data[p]     = clamp(img.data[p]     + wv + gr, 10, 235) | 0;
+        img.data[p + 1] = clamp(img.data[p + 1] + wv + gr, 10, 235) | 0;
+        img.data[p + 2] = clamp(img.data[p + 2] + wv + gr, 10, 235) | 0;
       }
     }
     g.putImageData(img, 0, 0);
-    fabricTex = new THREE.CanvasTexture(c);
-    fabricTex.wrapS = fabricTex.wrapT = THREE.RepeatWrapping;
-    fabricTex.repeat.set(3, 3);
-    return fabricTex;
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2.2, 2.2);
+    if (THREE.sRGBEncoding != null) tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
   }
 
   function initAssets(THREE) {
     if (GEO) return;
-    var fab = makeFabricTex(THREE);
+    var bullCamo = makeCamoTex(THREE, 'bull');
+    var bearCamo = makeCamoTex(THREE, 'bear');
+    fabricTex = bullCamo;
     GEO = {
       pelvis:    new THREE.BoxGeometry(0.32, 0.15, 0.21),
       thigh:     new THREE.CylinderGeometry(0.082, 0.068, 0.42, 8),
@@ -64,25 +107,31 @@
       shin:      new THREE.CylinderGeometry(0.064, 0.052, 0.40, 8),
       boot:      new THREE.BoxGeometry(0.11, 0.10, 0.24),
       abdomen:   new THREE.CylinderGeometry(0.155, 0.145, 0.24, 9),
-      chest:     new THREE.BoxGeometry(0.38, 0.34, 0.23),
-      vest:      new THREE.BoxGeometry(0.41, 0.32, 0.27),
-      pouch:     new THREE.BoxGeometry(0.085, 0.12, 0.06),
-      belt:      new THREE.BoxGeometry(0.35, 0.065, 0.24),
+      chest:     new THREE.BoxGeometry(0.33, 0.32, 0.19),
+      vest:      new THREE.BoxGeometry(0.36, 0.29, 0.23),
+      molleBar:  new THREE.BoxGeometry(0.32, 0.022, 0.244),
+      strap:     new THREE.BoxGeometry(0.068, 0.15, 0.242),
+      pouch:     new THREE.BoxGeometry(0.085, 0.12, 0.065),
+      belt:      new THREE.BoxGeometry(0.35, 0.068, 0.245),
+      holster:   new THREE.BoxGeometry(0.065, 0.14, 0.11),
       neck:      new THREE.CylinderGeometry(0.058, 0.064, 0.10, 7),
       head:      new THREE.SphereGeometry(0.112, 10, 8),
       jaw:       new THREE.BoxGeometry(0.13, 0.085, 0.14),
-      goggles:   new THREE.BoxGeometry(0.18, 0.055, 0.07),
-      helmet:    new THREE.SphereGeometry(0.132, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.62),
-      nvgMount:  new THREE.BoxGeometry(0.045, 0.045, 0.04),
+      goggles:   new THREE.BoxGeometry(0.18, 0.055, 0.072),
+      helmet:    new THREE.SphereGeometry(0.134, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      helmRim:   new THREE.TorusGeometry(0.130, 0.012, 6, 14),
+      helmRail:  new THREE.BoxGeometry(0.024, 0.028, 0.14),
+      chinStrap: new THREE.BoxGeometry(0.155, 0.022, 0.03),
+      nvgMount:  new THREE.BoxGeometry(0.048, 0.048, 0.044),
       capCrown:  new THREE.CylinderGeometry(0.116, 0.118, 0.085, 9),
       capBrim:   new THREE.BoxGeometry(0.17, 0.02, 0.12),
       shoulder:  new THREE.SphereGeometry(0.074, 7, 6),
       upperArm:  new THREE.CylinderGeometry(0.062, 0.054, 0.28, 7),
       forearm:   new THREE.CylinderGeometry(0.052, 0.044, 0.26, 7),
       hand:      new THREE.BoxGeometry(0.062, 0.075, 0.082),
-      pack:      new THREE.BoxGeometry(0.28, 0.36, 0.15),
+      pack:      new THREE.BoxGeometry(0.23, 0.30, 0.11),
       antenna:   new THREE.CylinderGeometry(0.006, 0.009, 0.52, 5),
-      iffPatch:  new THREE.BoxGeometry(0.02, 0.075, 0.09),
+      iffPatch:  new THREE.BoxGeometry(0.024, 0.075, 0.095),
       // Tactical assault rifle parts
       rifleBody: new THREE.BoxGeometry(0.048, 0.095, 0.42),
       rifleBar:  new THREE.CylinderGeometry(0.014, 0.016, 0.34, 6),
@@ -98,27 +147,34 @@
     GEO.forearm.translate(0, -0.13, 0);
     GEO.hand.translate(0, -0.27, 0.01);
     GEO.rifleBar.rotateX(Math.PI / 2);
+    GEO.helmRim.rotateX(Math.PI / 2);
 
-    var skinColors = [0xd6a682, 0xb88460, 0x8a5b3c, 0x5c3c28];
+    // Every sRGB hex converted to linear for r128 PBR + capped envMapIntensity (0.35-0.45)
+    // so bright sky IBL + Dead Exchange grade NEVER wash soldiers into pale gray mannequins.
+    var skinColors = [0xd4a07a, 0xb67e58, 0x8a5838, 0x5c3924];
     MATS = {
-      bullBdu:   new THREE.MeshStandardMaterial({ color: 0x1e2c24, map: fab, roughness: 0.86, metalness: 0.04 }),
-      bullPant:  new THREE.MeshStandardMaterial({ color: 0x18221c, map: fab, roughness: 0.88, metalness: 0.04 }),
-      bullVest:  new THREE.MeshStandardMaterial({ color: 0x1e2824, roughness: 0.68, metalness: 0.16 }),
-      bullHelm:  new THREE.MeshStandardMaterial({ color: 0x27352e, roughness: 0.42, metalness: 0.28 }),
-      bullIff:   new THREE.MeshStandardMaterial({ color: 0x3ee096, roughness: 0.4, metalness: 0.1, emissive: 0x105536, emissiveIntensity: 0.95 }),
+      // Bulls: olive/woodland green camo, dark ranger-green plate carrier & pouches, olive matte FAST helmet, emerald IFF
+      bullBdu:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0xc8d2be), map: bullCamo, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.36 }),
+      bullPant:  new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0xaab4a0), map: bullCamo, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.34 }),
+      bullVest:  new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x263126), roughness: 0.80, metalness: 0.08, envMapIntensity: 0.38 }),
+      bullWeb:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x171e18), roughness: 0.86, metalness: 0.06, envMapIntensity: 0.32 }),
+      bullHelm:  new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x32402e), roughness: 0.68, metalness: 0.14, envMapIntensity: 0.42 }),
+      bullIff:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x2ee08a), roughness: 0.45, metalness: 0.08, emissive: srgbCol(THREE, 0x0f5c34), emissiveIntensity: 0.85, envMapIntensity: 0.4 }),
 
-      bearBdu:   new THREE.MeshStandardMaterial({ color: 0x2a1f22, map: fab, roughness: 0.86, metalness: 0.04 }),
-      bearPant:  new THREE.MeshStandardMaterial({ color: 0x1f171a, map: fab, roughness: 0.88, metalness: 0.04 }),
-      bearVest:  new THREE.MeshStandardMaterial({ color: 0x211c1e, roughness: 0.68, metalness: 0.16 }),
-      bearHelm:  new THREE.MeshStandardMaterial({ color: 0x302629, roughness: 0.42, metalness: 0.28 }),
-      bearIff:   new THREE.MeshStandardMaterial({ color: 0xf05248, roughness: 0.4, metalness: 0.1, emissive: 0x621410, emissiveIntensity: 0.95 }),
+      // Bears: desert tan/khaki camo with crimson tactical accents, dark umber/charcoal vest, matte dark-tan helmet, crimson IFF
+      bearBdu:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0xd8ccb8), map: bearCamo, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.36 }),
+      bearPant:  new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0xbaa992), map: bearCamo, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.34 }),
+      bearVest:  new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x332722), roughness: 0.80, metalness: 0.08, envMapIntensity: 0.38 }),
+      bearWeb:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x6b221e), roughness: 0.84, metalness: 0.06, envMapIntensity: 0.34 }),
+      bearHelm:  new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x4f4034), roughness: 0.68, metalness: 0.14, envMapIntensity: 0.42 }),
+      bearIff:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0xe8443a), roughness: 0.45, metalness: 0.08, emissive: srgbCol(THREE, 0x6e1410), emissiveIntensity: 0.85, envMapIntensity: 0.4 }),
 
-      boot:      new THREE.MeshStandardMaterial({ color: 0x181a1c, roughness: 0.58, metalness: 0.14 }),
-      glove:     new THREE.MeshStandardMaterial({ color: 0x1c1e20, roughness: 0.72, metalness: 0.08 }),
-      goggles:   new THREE.MeshStandardMaterial({ color: 0x16222c, roughness: 0.15, metalness: 0.65 }),
-      gunMetal:  new THREE.MeshStandardMaterial({ color: 0x252a30, roughness: 0.36, metalness: 0.74 }),
-      packMat:   new THREE.MeshStandardMaterial({ color: 0x252a26, map: fab, roughness: 0.84, metalness: 0.06 }),
-      skins:     skinColors.map(function (c) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.76, metalness: 0.02 }); })
+      boot:      new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x1a1816), roughness: 0.76, metalness: 0.08, envMapIntensity: 0.32 }),
+      glove:     new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x22201e), roughness: 0.82, metalness: 0.06, envMapIntensity: 0.32 }),
+      goggles:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x141e26), roughness: 0.22, metalness: 0.55, envMapIntensity: 0.55 }),
+      gunMetal:  new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x181b1f), roughness: 0.44, metalness: 0.68, envMapIntensity: 0.46 }),
+      packMat:   new THREE.MeshStandardMaterial({ color: srgbCol(THREE, 0x34382c), roughness: 0.88, metalness: 0.04, envMapIntensity: 0.34 }),
+      skins:     skinColors.map(function (c) { return new THREE.MeshStandardMaterial({ color: srgbCol(THREE, c), roughness: 0.78, metalness: 0.01, envMapIntensity: 0.32 }); })
     };
   }
 
@@ -131,6 +187,7 @@
     var mBdu  = isBull ? MATS.bullBdu  : MATS.bearBdu;
     var mPant = isBull ? MATS.bullPant : MATS.bearPant;
     var mVest = isBull ? MATS.bullVest : MATS.bearVest;
+    var mWeb  = isBull ? MATS.bullWeb  : MATS.bearWeb;
     var mHelm = isBull ? MATS.bullHelm : MATS.bearHelm;
     var mIff  = isBull ? MATS.bullIff  : MATS.bearIff;
     var mSkin = MATS.skins[(id % MATS.skins.length)];
@@ -153,6 +210,9 @@
     var belt = mk(GEO.belt, MATS.boot, false);
     belt.position.y = 0.06;
     hips.add(belt);
+    var hols = mk(GEO.holster, mWeb, false);
+    hols.position.set(0.185, -0.02, 0.02);
+    hips.add(hols);
     root.add(hips);
     parts.hips = hips;
 
@@ -183,10 +243,15 @@
     var abd = mk(GEO.abdomen, mBdu, false); abd.position.y = 0.12; torso.add(abd);
     var ch = mk(GEO.chest, mBdu, true); ch.position.y = 0.36; torso.add(ch);
     var vst = mk(GEO.vest, mVest, true); vst.position.y = 0.35; torso.add(vst);
+    // Visible MOLLE webbing bars & shoulder straps at close range
+    var mb1 = mk(GEO.molleBar, mWeb, false); mb1.position.y = 0.42; torso.add(mb1);
+    var mb2 = mk(GEO.molleBar, mWeb, false); mb2.position.y = 0.34; torso.add(mb2);
+    var stL = mk(GEO.strap, mWeb, false); stL.position.set(-0.135, 0.47, 0); torso.add(stL);
+    var stR = mk(GEO.strap, mWeb, false); stR.position.set( 0.135, 0.47, 0); torso.add(stR);
     // 3 tactical magazine pouches on front of vest
     for (var pi = -1; pi <= 1; pi++) {
-      var po = mk(GEO.pouch, mVest, false);
-      po.position.set(pi * 0.105, 0.28, 0.145);
+      var po = mk(GEO.pouch, mWeb, false);
+      po.position.set(pi * 0.105, 0.27, 0.15);
       torso.add(po);
     }
     // Faction IFF shoulder patches (readable in Dead Exchange grade!)
@@ -226,6 +291,10 @@
     } else {
       var hm = mk(GEO.helmet, mHelm, true); hm.position.y = 0.16; headG.add(hm);
       var nv = mk(GEO.nvgMount, MATS.gunMetal, false); nv.position.set(0, 0.22, 0.125); headG.add(nv);
+      var rim = mk(GEO.helmRim, mWeb, false); rim.position.y = 0.162; headG.add(rim);
+      var railL = mk(GEO.helmRail, MATS.gunMetal, false); railL.position.set(-0.124, 0.175, 0.01); headG.add(railL);
+      var railR = mk(GEO.helmRail, MATS.gunMetal, false); railR.position.set( 0.124, 0.175, 0.01); headG.add(railR);
+      var cs = mk(GEO.chinStrap, MATS.boot, false); cs.position.set(0, 0.072, 0.03); headG.add(cs);
       parts.helmet = hm;
     }
     torso.add(headG);
@@ -266,11 +335,11 @@
     var wScale = 0.95 + r3 * 0.11;
     root.scale.set(wScale, hScale, wScale);
     var lodGroups = {
-      core: [hips, torso],
-      silhouette: [hips, torso],
-      major: [headG],
-      detail: parts.backpack ? [parts.backpack, parts.helmet] : [parts.helmet],
-      limbs: [L_leg.upper, R_leg.upper, L_arm.upper, R_arm.upper]
+      core: [hips, torso, headG, L_leg.upper, R_leg.upper, L_arm.upper, R_arm.upper],
+      silhouette: [hips, torso, headG],
+      major: [],
+      detail: parts.backpack ? [parts.backpack] : [],
+      limbs: []
     };
     if (LB.lod && LB.lod.registerLodGroups) LB.lod.registerLodGroups(root, lodGroups);
     root.userData = Object.assign(root.userData || {}, {
