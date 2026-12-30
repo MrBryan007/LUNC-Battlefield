@@ -152,9 +152,10 @@
       state.smokes.push(sm);
     }
 
-    // Keep atmosphere tint mild — do NOT crush fog/background to near-black
+    // Keep atmosphere tint mild — skip olive lerp when Dead Exchange grade is active
     try {
-      if (scene.fog && scene.fog.color) {
+      var dxOn = new URLSearchParams(global.location.search).get('deadx') !== '0';
+      if (!dxOn && scene.fog && scene.fog.color) {
         scene.fog.color.lerp(new THREE.Color(0x2a2e24), 0.15);
       }
     } catch (_) {}

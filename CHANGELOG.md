@@ -1,5 +1,15 @@
 # Changelog
 
+## v12.0.85 — DEAD EXCHANGE: grade & atmosphere (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 1 (tracked in `docs/DEAD-EXCHANGE.md`, PC-first visual overhaul toward `slide07.png`):
+  - `js/postfx.js`: single-uniform `deadExchange` preset inside the existing composite shader (no second bloom chain, no shader recompile on toggle). Adds an AgX-like filmic curve (`filmicDeadX`), selective desaturation into cool blue-gray near-black shadows while preserving warm orange/red fires and bright saturated neon emissives, deeper vignette, subtle animated film grain, and raised bloom prefilter threshold (`>= 0.96`) so gray fog and sky haze never glow.
+  - `js/atmosphere.js`: pale blue-gray overcast sky dome with brighter horizon haze corridor, cool dark slate ground skirt and ridges, `THREE.FogExp2` matched to the cool horizon, cool PMREM IBL equirect, and low-cost drifting ground-hugging height fog cards (`deadx-height-fog-*`).
+  - `js/battle-engine.js`, `js/quality.js`, `js/fx/battlefield-look.js`: cool overcast key/hemi/fill/rim light rig with heavier shadows (scaled hemi/fill in quality presets), lower moody exposure, and LOW/phone fallback with `FogExp2` + cool exposure at zero extra passes.
+  - Kill switch `?deadx=0` restores the exact v12.0.84 warm daytime palette, linear `Fog`, and classic post-FX grade.
+  - New `tests/dead-exchange-grade-harness.js`; `tests/stabilization-smoke.js` and `tests/quality-loads-probe.js` updated.
+- Tests: `node --check` all JS, `p0-hardening`, `progression-persist`, `stabilization-smoke`, `xss-browser`, `dead-exchange-grade-harness` (HIGH, `?deadx=0`, iPhone 390×844) all PASS with 0 page errors. Side-by-side comparison saved at `/workspace/lunc-reports/2026-12-30-deadx-1.png`.
+- Build hours logged today (2026-12-30, cycle 1): 0.36 h (plan 0.14 h, build 0.14 h, test 0.08 h).
+
 ## v12.0.84 — AMMO RUN: an ammo crate speeds up the capturing side's next reinforcement wave (2026-12-17, AI build; carried over from 12/16 cycle 2)
 - Carried over: this slice was built on 12/16 (cycle 2, local ai/2026-12-16-2) but was not tested, merged or deployed that day. Its phase timestamps were not recorded, so it has no 12/16 build-hours entries; today (12/17 cycle 1) it was reviewed, fixed, tested, re-dated and shipped.
 - v12.1 Supply drops, the last unshipped piece: "an ammo drop speeds up the next wave". Since v12.0.1 an ammo crate only cut your active cooldowns by 30 % (a stand-in until reinforcement waves existed; waves shipped v12.0.6).

@@ -150,7 +150,8 @@
     // v9.2: ACES retained but exposure restrained for MeshStandard PBR readability
     if ('toneMapping' in renderer && THREE.ACESFilmicToneMapping != null) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.0; // v10: brighter grade (post adds contrast/vignette)
+      const deadxMode = new URLSearchParams(location.search).get('deadx') !== '0';
+      renderer.toneMappingExposure = deadxMode ? (mobileGfx ? 0.80 : 0.84) : 1.0; // v12.0.85: Dead Exchange moody exposure
     }
     document.body.insertBefore(renderer.domElement, document.body.firstChild);
 
@@ -177,20 +178,21 @@
     addEventListener('keyup', e => keys[e.code] = false);
 
     // v9.2 lighting foundation — sun / hemi / fill / rim / faction accents (quality-scaled)
-    const hemi = new THREE.HemisphereLight(0xb4cbe6, 0x3a3222, 0.52); // v10 sky-blue / earth bounce
+    const deadxRig = new URLSearchParams(location.search).get('deadx') !== '0';
+    const hemi = new THREE.HemisphereLight(deadxRig ? 0x627890 : 0xb4cbe6, deadxRig ? 0x131a21 : 0x3a3222, deadxRig ? 0.36 : 0.52);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffdcae, 2.3);
-    sun.position.set(-38, 36, 18); // v10: lower golden-hour key → longer readable shadows
+    const sun = new THREE.DirectionalLight(deadxRig ? 0xc8d9ea : 0xffdcae, deadxRig ? 2.15 : 2.3);
+    sun.position.set(deadxRig ? -42 : -38, deadxRig ? 30 : 36, deadxRig ? 22 : 18); // deeper shadows in Dead Exchange
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     // v9.4.5: tighter shadow frustum — fewer casters in map, close visuals intact
     sun.shadow.camera.left = -48; sun.shadow.camera.right = 48; sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
     sun.shadow.camera.near = 5; sun.shadow.camera.far = 130; sun.shadow.bias = -.0006; sun.shadow.normalBias = 0.045; sun.shadow.radius = 3;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x7aa0c8, 0.26);
+    const fill = new THREE.DirectionalLight(deadxRig ? 0x3b4f66 : 0x7aa0c8, deadxRig ? 0.16 : 0.26);
     fill.position.set(38, 16, -30);
     scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xffe6c4, 0.2);
+    const rim = new THREE.DirectionalLight(deadxRig ? 0x7d99b5 : 0xffe6c4, deadxRig ? 0.16 : 0.2);
     rim.position.set(12, 28, 40);
     scene.add(rim);
 
