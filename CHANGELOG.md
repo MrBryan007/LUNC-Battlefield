@@ -1,5 +1,15 @@
 # Changelog
 
+## v12.0.87 — WET STREETS: Dead Exchange Slice 2 wet reflective asphalt (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 2 (`js/fx/wet-streets.js`, `js/fx/roads.js`, `js/battle-engine.js`):
+  - Added a 7.6 m wide wet asphalt boulevard (`deadx-wet-avenue`) along the central front with double yellow center lines, edge lines, and crosswalks conformed to terrain height with `polygonOffset` (zero z-fighting).
+  - Generated 512×512 procedural PBR albedo, noise puddle-masked roughness (`0.04` mirror puddles vs `0.62` damp aggregate), and aggregate-vs-flat-puddle normal maps.
+  - Added shimmering stretched additive reflection streaks (`deadx-wet-streaks`) under fires and exchange-sign anchors across all tiers.
+  - Added quarter-resolution planar reflection (`deadx-planar-reflection`) rendered every other frame on HIGH/ULTRA desktop, blended through the puddle mask + Fresnel grazing angle + subtle water ripple distortion.
+  - Side supply roads in `js/fx/roads.js` maintain a damp sheen when wet streets are active.
+  - Kill switch `?wetstreets=0`. New `tests/wet-streets-harness.js`; side-by-side comparison saved at `/workspace/lunc-reports/2026-12-30-deadx-3-wetstreets.png`.
+- Build hours logged today (2026-12-30, cycle 3): 0.18 h (today cumulative: 0.73 h).
+
 ## v12.0.86 — PC READY: PC & MacBook Ready foundation (2026-12-30, AI build; PC-first)
 - Promoted Slice 2 (PC-only focus for now, baseline = Apple M1 MacBook Pro 8-core GPU / 8 GB RAM / 2560×1600 Retina scaled 1280×800@2x):
   - `js/quality.js`: capped `HIGH.pixelRatioCap` to `1.5` (and `ULTRA` to `1.75`) for steady 60 fps on Retina displays; upgraded `hardwareScore()` / `pickInitialAuto()` with Apple Silicon & desktop GPU detection so M1 MacBook Pro lands cleanly on `AUTO · HIGH` (never `ULTRA`); updated `?perf=1` overlay to display live build version, **Tier**, **FPS**, **Scale**, and **native → effective dPR**.
