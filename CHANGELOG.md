@@ -1,5 +1,13 @@
 # Changelog
 
+## v12.0.88 — NPC2: realistic human soldiers & procedural animation (npc2body + npc2anim) (2026-12-30, AI build; PC-first)
+- NPC Upgrade Slice following `/workspace/lunc-research/npc-deep-dive.md` (`js/fx/npc2.js`, `js/units.js`, `js/animations.js`, `js/v11-units.js`):
+  - **`npc2body`**: replaced blocky floating-limb infantry with a realistic 1.82 m hierarchical skeleton (connected hips → thighs/knees/shins/boots + spine → torso/plate carrier/pouches/webbing/neck/head/jaw/goggles/helmet-or-cap/arms/gloved hands + detailed tactical assault rifle). Procedural PBR woven fabric & matte tactical gear materials; distinct Bull (dark charcoal-olive + emerald IFF) vs Bear (dark urban-ash + crimson IFF) uniforms; per-unit height, build, 4 skin tones, FAST helmet vs patrol cap, and rucksack/comms antenna variation.
+  - **`npc2anim`**: foot-speed-matched walk & run cycles (no sliding feet), hip bob, lateral weight shift, pelvis/torso counter-rotation, tactical crouch/suppression, shouldered aim + crisp recoil kickback, magazine-swap reload, directional hit stagger, idle breathing + look-around fidgets, head threat tracking, officer point/wave orders, and distance animation culling (> 68 m).
+  - **PC-first hybrid rig budget**: up to 96 detailed rigs on HIGH, 128 on ULTRA, 48 on MEDIUM, 16 on LOW with 4 m hysteresis.
+  - Master kill switch `?npc2=0` (sub-flags `?npc2body=0`, `?npc2anim=0`). New `tests/npc2-harness.js`; close-up before/after saved at `/workspace/lunc-reports/2026-12-30-deadx-4-npc2.png`.
+- Build hours logged today (2026-12-30, cycle 4): 0.21 h (today cumulative: 0.94 h).
+
 ## v12.0.87 — WET STREETS: Dead Exchange Slice 2 wet reflective asphalt (2026-12-30, AI build; PC-first)
 - Dead Exchange Slice 2 (`js/fx/wet-streets.js`, `js/fx/roads.js`, `js/battle-engine.js`):
   - Added a 7.6 m wide wet asphalt boulevard (`deadx-wet-avenue`) along the central front with double yellow center lines, edge lines, and crosswalks conformed to terrain height with `polygonOffset` (zero z-fighting).

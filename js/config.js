@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.87',
-    codename: 'WET STREETS',
+    version: 'v12.0.88',
+    codename: 'NPC2',
     date: '2026-12-30'
   });
 
