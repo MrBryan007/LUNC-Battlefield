@@ -1,5 +1,13 @@
 # Changelog
 
+## v12.0.86 — PC READY: PC & MacBook Ready foundation (2026-12-30, AI build; PC-first)
+- Promoted Slice 2 (PC-only focus for now, baseline = Apple M1 MacBook Pro 8-core GPU / 8 GB RAM / 2560×1600 Retina scaled 1280×800@2x):
+  - `js/quality.js`: capped `HIGH.pixelRatioCap` to `1.5` (and `ULTRA` to `1.75`) for steady 60 fps on Retina displays; upgraded `hardwareScore()` / `pickInitialAuto()` with Apple Silicon & desktop GPU detection so M1 MacBook Pro lands cleanly on `AUTO · HIGH` (never `ULTRA`); updated `?perf=1` overlay to display live build version, **Tier**, **FPS**, **Scale**, and **native → effective dPR**.
+  - `js/ui/desktop-controls.js` + `css/battlefield.css`: full keyboard & mouse controls (`?` keybinds + mouse sensitivity & Invert-Y overlay saved to `localStorage`, `F` fullscreen, `H` Hide UI, `M` tactical map, `Q/E` frame-rate-independent camera orbit for 120 Hz ProMotion, `0/Home` camera reset, `Esc` release pointer lock / close overlay), MacBook trackpad pinch-zoom & two-finger/Ctrl+click right-click without middle-mouse reliance, safe pointer-lock API for upcoming FPS/sniper slices, macOS Safari/Chrome WebAudio unlock, `overscroll-behavior: none` (no page bounce), and ultrawide/DPR resize guard.
+  - Kill switch `?desktop=0`.
+  - New `tests/desktop-ready-harness.js` covering 1280×800@2x (M1 MBP), 1440×900 (MBA), 1512×982@2x, 1728×1117@2x, 1920×1080, 2560×1440, `?desktop=0`, and 390×844 mobile 0-error check.
+- Build hours logged today (2026-12-30, cycle 2): 0.19 h (today cumulative: 0.55 h).
+
 ## v12.0.85 — DEAD EXCHANGE: grade & atmosphere (2026-12-30, AI build; PC-first)
 - Dead Exchange Slice 1 (tracked in `docs/DEAD-EXCHANGE.md`, PC-first visual overhaul toward `slide07.png`):
   - `js/postfx.js`: single-uniform `deadExchange` preset inside the existing composite shader (no second bloom chain, no shader recompile on toggle). Adds an AgX-like filmic curve (`filmicDeadX`), selective desaturation into cool blue-gray near-black shadows while preserving warm orange/red fires and bright saturated neon emissives, deeper vignette, subtle animated film grain, and raised bloom prefilter threshold (`>= 0.96`) so gray fog and sky haze never glow.
