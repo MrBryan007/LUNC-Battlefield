@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.85',
-    codename: 'DEAD EXCHANGE',
+    version: 'v12.0.86',
+    codename: 'PC READY',
     date: '2026-12-30'
   });
 
