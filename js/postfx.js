@@ -66,7 +66,12 @@
     'uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 texel;',
     'uniform float bloomStrength; uniform float useBloom; uniform float useFxaa;',
     'uniform float vignette; uniform float saturation; uniform float contrast; uniform float time;',
-    'uniform vec3 lift; uniform vec3 gain; uniform float flash;',
+    'uniform vec3 lift; uniform vec3 gain; uniform float flash; uniform float deadExchange; uniform float grain;',
+    'vec3 filmicDeadX(vec3 x){',
+    '  x = max(x, vec3(0.0));',
+    '  vec3 num = x * (2.51 * x + 0.03);',
+    '  vec3 den = x * (2.43 * x + 0.59) + 0.14;',
+    '  return clamp(num / max(den, vec3(1e-4)), 0.0, 1.0); }',
     'varying vec2 vUv;',
     'vec3 toSRGB(vec3 c){ c = max(c, vec3(0.0));',
     '  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0/2.4)) - 0.055, step(vec3(0.0031308), c)); }',
@@ -103,8 +108,28 @@
     '  c = mix(vec3(l), c, saturation);',
     '  c = (c - 0.5) * contrast + 0.5;',
     '  vec2 q = vUv - 0.5; float v = 1.0 - dot(q, q) * vignette;',
+    '  if (deadExchange > 0.001) {',
+    '    float dx = clamp(deadExchange, 0.0, 1.0);',
+    '    vec3 fcol = filmicDeadX(c * 0.96);',
+    '    float fl = luma(fcol);',
+    '    float mx = max(fcol.r, max(fcol.g, fcol.b));',
+    '    float mn = min(fcol.r, min(fcol.g, fcol.b));',
+    '    float sat = (mx - mn) / max(mx, 1e-4);',
+    '    float warm = smoothstep(0.03, 0.20, fcol.r - fcol.b) * smoothstep(0.14, 0.45, fcol.r);',
+    '    float neon = smoothstep(0.38, 0.74, sat) * smoothstep(0.28, 0.68, mx);',
+    '    float keep = clamp(max(warm * 1.25, neon * 1.05), 0.0, 1.0);',
+    '    vec3 desat = mix(vec3(fl), fcol, mix(0.28, 1.24, keep));',
+    '    float sh = pow(1.0 - clamp(fl, 0.0, 1.0), 1.75);',
+    '    desat = pow(max(desat, vec3(0.0)), vec3(1.26));',
+    '    desat = desat * vec3(0.88, 0.96, 1.08) + vec3(-0.016, 0.002, 0.022) * sh;',
+    '    desat = mix(desat, desat * desat * 0.92, sh * 0.52);',
+    '    desat += fcol * vec3(0.28, 0.11, 0.01) * warm * 0.55;',
+    '    c = mix(c, clamp(desat, 0.0, 1.0), dx);',
+    '    v = mix(v, v * (1.0 - smoothstep(0.22, 1.02, length((vUv - 0.5) * vec2(1.45, 1.15))) * 0.38), dx);',
+    '  }',
     '  c *= clamp(v, 0.0, 1.0);',
-    '  c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;',
+    '  float gr = (hash(gl_FragCoord.xy) - 0.5) * (deadExchange > 0.001 ? grain : (1.0 / 255.0));',
+    '  c += gr;',
     '  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }'
   ].join('\n');
 
@@ -117,6 +142,8 @@
   var cfg = { bloom: false, aa: 'fxaa', levels: 4, strength: 0.65, threshold: 0.82, msaa: 0 };
   var hdrType = null;
   var disabled = false;
+  var deadExchangeOn = true;
+  try { deadExchangeOn = new URLSearchParams(location.search).get('deadx') !== '0'; } catch (_) {}
   var lastError = null;
   var flashAmt = 0;
   var tmpSize = null;
@@ -228,7 +255,9 @@
       bloomStrength: { value: 0.65 }, useBloom: { value: 0 }, useFxaa: { value: 1 },
       vignette: { value: 0.9 }, saturation: { value: 1.06 }, contrast: { value: 1.17 }, time: { value: 0 },
       lift: { value: new THREE.Vector3(0.004, 0.015, 0.026) }, gain: { value: new THREE.Vector3(1.05, 1.0, 0.93) },
-      flash: { value: 0 }
+      flash: { value: 0 },
+      deadExchange: { value: deadExchangeOn ? 1.0 : 0.0 },
+      grain: { value: 0.022 }
     });
     global.addEventListener('lunc-quality-change', function (e) {
       try { configureFromPreset(e && e.detail && e.detail.preset); } catch (_) {}
@@ -280,7 +309,7 @@
       if (cfg.bloom && mips.length) {
         mats.pre.uniforms.tMap.value = sceneRT.texture;
         mats.pre.uniforms.texel.value.set(1 / w, 1 / h);
-        mats.pre.uniforms.threshold.value = cfg.threshold;
+        mats.pre.uniforms.threshold.value = deadExchangeOn ? Math.max(cfg.threshold, 0.96) : cfg.threshold;
         blit(mats.pre, mips[0]);
         for (var i = 1; i < mips.length; i++) {
           mats.down.uniforms.tMap.value = mips[i - 1].texture;
@@ -303,7 +332,9 @@
       cu.tScene.value = sceneRT.texture;
       cu.texel.value.set(1 / w, 1 / h);
       cu.useBloom.value = (cfg.bloom && mips.length) ? 1 : 0;
-      cu.bloomStrength.value = cfg.strength;
+      cu.bloomStrength.value = deadExchangeOn ? (cfg.strength * 0.92) : cfg.strength;
+      cu.deadExchange.value = deadExchangeOn ? 1.0 : 0.0;
+      cu.grain.value = cfg.aa === 'msaa' ? 0.022 : 0.015;
       cu.useFxaa.value = cfg.aa === 'fxaa' ? 1 : 0;
       cu.time.value = ((performance.now() - t0) * 0.001) % 100;
       flashAmt *= 0.86;
@@ -324,13 +355,17 @@
   /** Brief full-screen warm flash (big detonations / player strikes). */
   function pulse(amount) { flashAmt = Math.min(0.18, flashAmt + (amount || 0.08)); }
 
+  function setDeadExchange(on) { deadExchangeOn = !!on; if (mats.comp && mats.comp.uniforms && mats.comp.uniforms.deadExchange) mats.comp.uniforms.deadExchange.value = deadExchangeOn ? 1.0 : 0.0; }
+  function getDeadExchange() { return deadExchangeOn; }
+
   function getState() {
     return {
       active: active, bloom: cfg.bloom, aa: cfg.aa, levels: cfg.levels,
-      hdr: hdrType === (THREE && THREE.HalfFloatType), size: w + 'x' + h, disabled: disabled, error: lastError
+      hdr: hdrType === (THREE && THREE.HalfFloatType), size: w + 'x' + h, disabled: disabled, error: lastError,
+      deadExchange: deadExchangeOn
     };
   }
 
-  var api = { init: init, render: render, pulse: pulse, isActive: function () { return active; }, getState: getState, configure: configureFromPreset };
+  var api = { init: init, render: render, pulse: pulse, isActive: function () { return active; }, getState: getState, configure: configureFromPreset, setDeadExchange: setDeadExchange, getDeadExchange: getDeadExchange };
   LB.postfx = api;
 })(window);

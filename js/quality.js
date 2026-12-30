@@ -447,18 +447,22 @@
       }
     }
 
-    // Lighting complexity: scale fill / hemi / rim / accents for PBR (v9.2)
+    // Lighting complexity: scale fill / hemi / rim / accents for PBR (v9.2; Dead Exchange heavier shadows v12.0.85)
+    var dxLight = true;
+    try { dxLight = new URLSearchParams(global.location.search).get('deadx') !== '0'; } catch (_) {}
     if (fillRef) {
       if (p.lightingComplexity === 'low') fillRef.intensity = 0.14;
       else if (p.lightingComplexity === 'medium') fillRef.intensity = 0.2;
       else if (p.lightingComplexity === 'ultra') fillRef.intensity = 0.3;
       else fillRef.intensity = 0.26;
+      if (dxLight) fillRef.intensity *= 0.68;
     }
     if (hemiRef) {
       if (p.lightingComplexity === 'low') hemiRef.intensity = 0.62;
       else if (p.lightingComplexity === 'medium') hemiRef.intensity = 0.5;
       else if (p.lightingComplexity === 'ultra') hemiRef.intensity = 0.48;
       else hemiRef.intensity = 0.48;
+      if (dxLight) hemiRef.intensity *= 0.70;
     }
     if (rimRef) {
       if (p.lightingComplexity === 'low') rimRef.intensity = 0.08;
