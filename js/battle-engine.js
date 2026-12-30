@@ -2154,6 +2154,7 @@
       const freezeSim = !!(stallMod && stallMod.flags && stallMod.flags.freeze) || engineState.paused;
       if (atmosphereApi) atmosphereApi.update(dt, performance.now() * 0.001, camera);
       if (window.LUNCBattle && LUNCBattle.wetStreets) LUNCBattle.wetStreets.tick(dt);
+      if (window.LUNCBattle && LUNCBattle.finrow) LUNCBattle.finrow.tick(dt);
       if (window.LUNCBattle && LUNCBattle.commander && LUNCBattle.commander.tick) {
         try { LUNCBattle.commander.tick(engineState.paused ? 0 : dt, wallDtSec); } catch (e) { if (!animate._cmdErr) { animate._cmdErr = 1; console.warn('[commander]', e); } }
       }

@@ -1,5 +1,13 @@
 # Changelog
 
+## v12.0.90 — DEAD EXCHANGE STREET: Ruined Financial-District Sector (?finrow=0) (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 3 (`js/fx/dead-exchange-street.js`, `tests/finrow-harness.js`):
+  - **Urban canyon skyline**: 29 damaged financial-district skyscrapers flanking the wet boulevard (`|z| >= 7.6`, `x = -56..+56`), plus an iconic stepped Art Deco **LUNC Exchange Spire** rising on the misty `+X` canyon horizon.
+  - **Procedural PBR architectural facades**: 512×512 sRGB albedo, roughness, and bump maps across weathered limestone, scorched brick, and shattered curtain-wall glass towers with warm interior office lights, blown-out blackened windows, soot plumes, and exposed rusted rebar girders.
+  - **Live-price neon & warning billboards**: dynamic **LUNC Dead Exchange** LED ticker reading real market/engine prices with explicit truthful **DataTruth** badges (`LIVE` / `SIMULATED` / `UNAVAILABLE`, never fabricated), **Exchange Plaza** marquee canopy, **Liquidation Zone • Keep Out • Bear Alert** hazard billboard, and **Bulls Reserve** boards.
+  - **Street-level clutter & fire anchors**: concrete sidewalk curbs, 8 burned-out vehicle wrecks (exposing 5 world-space fire anchors via `LUNCBattle.finrow.getFireAnchors()` for Slice 4), 16 concrete Jersey barricades, 14 streetlights/traffic signals, wind-swaying tattered banners, and concrete rubble piles.
+  - **Kill switch**: `?finrow=0` disables cleanly; scaled for HIGH/ULTRA, MEDIUM, and LOW (390×844 0 errors).
+
 ## v12.0.89 — NPC2 Camo Palette Fix & Opt-In Gate (2026-12-30, AI build; PC-first)
 - Visual review of v12.0.88 close-ups caught two issues: linear-hex material washout (pale gray mannequins) and primitive-box silhouettes reading less human at 6 m than the existing sculpted CC0 rigged soldier.
 - **No-regression default**: gated primitive `npc2body` behind opt-in `?npc2=1` (default OFF) so the sculpted rigged CC0 soldier stays default until the rigged CC0 character upgrade (Quaternius / Modular Men + faction PBR camo + attached helmet/pack) beats it in a 6 m close-up.
