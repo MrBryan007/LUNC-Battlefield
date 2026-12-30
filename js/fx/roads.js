@@ -174,6 +174,7 @@
     if (!built) { var th = LB.theaters; if (!th || !th.isEnabled || !th.isEnabled() || !E() || !E().terrainHeight) return; try { build(); } catch (err) { console.warn('[roads]', err); built = true; enabled = false; return; } }
     acc += dt; if (acc < 0.5) return; acc = 0;
     var wet = 0; try { wet = LB.rainMud && LB.rainMud.isEnabled() ? LB.rainMud.levels().wet : 0; } catch (_) {}
+    if (LB.wetStreets && LB.wetStreets.isEnabled && LB.wetStreets.isEnabled()) wet = Math.max(wet, 0.65);
     if (Math.abs(wet - lastWet) > 0.02) { lastWet = wet; mats.asphalt.roughness = 0.95 - 0.55 * wet; mats.asphalt.color.setHex(mats.asphalt.userData.base).multiplyScalar(1 - 0.35 * wet); mats.shoulder.roughness = 1 - 0.3 * wet; mats.shoulder.color.setHex(0x6a5e48).multiplyScalar(1 - 0.3 * wet); if (mats.fill) mats.fill.color.setHex(0x5c5240).multiplyScalar(1 - 0.3 * wet); stats.wet = +wet.toFixed(2); }
   }
   function drawMap(c, X, Z, big, own) {

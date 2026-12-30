@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.86',
-    codename: 'PC READY',
+    version: 'v12.0.87',
+    codename: 'WET STREETS',
     date: '2026-12-30'
   });
 
