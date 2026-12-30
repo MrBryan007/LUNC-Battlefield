@@ -402,6 +402,9 @@
     }
 
     function createInfantry(color, side) {
+      if (window.LUNCBattle && LUNCBattle.npc2 && LUNCBattle.npc2.isBodyOn && LUNCBattle.npc2.isBodyOn()) {
+        return LUNCBattle.npc2.createSoldier(THREE, color, side);
+      }
       const g = new THREE.Group();
       const isBull = side < 0;
       const accent = camoOr(side, 'uniform', accentMat(color, isBull ? 0.08 : 0.1));

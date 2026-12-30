@@ -530,6 +530,8 @@
     for (var bi = 0; bi < batches.length; bi++) batches[bi].count = 0;
     stats.soldiers = stats.tanks = stats.ifv = stats.technicals = stats.mortars = 0;
 
+    if (LB.npc2 && LB.npc2.beginFrame) LB.npc2.beginFrame();
+    var camRef = E.camera;
     var armies = E.getArmies();
     var lists = [armies.bulls, armies.bears];
     var front = E.getFrontlineX ? E.getFrontlineX() : 0;
@@ -551,6 +553,7 @@
         }
         if (t === 0 && !soldierBatches) continue;
         if (t === 1 && !vehBatches.tankA) continue;
+        if (t === 0 && LB.npc2 && LB.npc2.shouldPromote && LB.npc2.shouldPromote(u, camRef)) { showProcedural(u); infIdx++; continue; }
         hideProcedural(u);
         if (!u.visible) { if (t === 0) infIdx++; else armIdx++; continue; } // engine frustum-culled
         var st = unitState.get(u);

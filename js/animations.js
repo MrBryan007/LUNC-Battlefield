@@ -91,6 +91,9 @@
 
   function tickInfantry(unit, dt, now, ctx) {
     ctx = ctx || {};
+    if (LB.npc2 && LB.npc2.isAnimOn && LB.npc2.isAnimOn() && unit && unit.userData && unit.userData.npc2) {
+      if (LB.npc2.tickSoldier(unit, dt, now, ctx)) return;
+    }
     const ud = unit.userData;
     const parts = ud.parts || {};
     const state = ud.animState || STATES.IDLE;
