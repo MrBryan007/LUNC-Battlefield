@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.97',
-    codename: 'AIR & CAMP',
+    version: 'v12.0.98',
+    codename: 'MARKETS LAYER',
     date: '2026-12-31'
   });
 
