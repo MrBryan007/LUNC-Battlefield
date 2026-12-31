@@ -1,5 +1,10 @@
 # Changelog
 
+## v12.0.95 — DRONE HAZE: altitude-aware aerial perspective + far-ground harmonize (?dronehaze=0) (2026-12-31, AI build; PC-first)
+- **Altitude-aware aerial perspective (`js/fx/drone-haze.js`, kill switch `?dronehaze=0`):** From full zoom-out (Commander / drone altitude, `y` 30–90 m), pushes fog near/far out (up to 1.8× near / 2.4× far, reduced under heavy weather fog) and shifts fog toward a cool blue-grey aerial haze via `scene.onBeforeRender`/`onAfterRender` save/restore so ground-level lighting, weather, and theater fog stay untouched.
+- **Far-ground harmonize:** Lowers `envMapIntensity` on `ground-skirt` (0.30) and `ridge-terrain` (0.45) to match the field terrain and applies the CC0 `leafy_grass` albedo with natural olive tint to the outer skirt, fixing the pale cream wash-out from drone altitude.
+- **Tests:** `node --check` (0 errors), `p0-hardening`, `progression-persist`, `stabilization-smoke` all PASS; headless loads at `1920x1080` HIGH, `1280x800@2x` HIGH, MEDIUM, LOW, `?dronehaze=0` kill switch, and `390x844` iPhone all 0 page errors. Matched before/after composites in `docs/v12095-shots/`.
+
 ## v12.0.94 — FIELD KIT: Bull & Bear camo for the rigged soldiers (?kitcamo=0) + Dec 30 field/sound integration (2026-12-31, AI build; PC-first)
 - **First deploy of the Dec 30 work to main.** This release ships v12.0.88–v12.0.93 and the Dec 30 sound branch together:
   - **v12.0.92 OPEN FIELD 2026** (`?vis2026=0`): the city layers become opt-in again (`?finrow=1`, `?wetstreets=1`, `?deadfire=1`, `?deadx=1`). It adds CC0 Poly Haven PBR, the HDRI sky light, the AgX-style grade and the field showcase patch.
@@ -11,6 +16,7 @@
   - **Kill switch** `?kitcamo=0` restores the v12.0.93 tint.
   - Matched before (`?kitcamo=0`) / after shots at 1920×1080 HIGH, same camera poses: `docs/v12094-shots/` (compare-closeup, compare-closeupbull, compare-field, compare-drone).
 - Tests: node --check on every js/tests file; p0-hardening, progression-persist, stabilization-smoke and xss-browser all pass. 11 headless loads (1920×1080 HIGH, 1280×800@2x HIGH, MEDIUM, LOW, ULTRA, 390×844 iPhone, plus `?kitcamo=0`, `?models2026=0`, `?vis2026=0`, `?realsfx=0` and `?finrow=1`) had 0 page errors. The renderer was SwiftShader, so FPS was not measured on real hardware.
+- Build hours today (2026-12-31, cycle 1): 0.70 h (planning 0.22, building 0.09, testing 0.29, deploying 0.10). Running total 0.70 h vs the 2–4 h target (under). Deployed to main 4f32811; Pages serves BUILD v12.0.94.
 
 ## v12.0.93 — REALISM MODELS (2026-12-30, branch `ai/2026-12-30-vis2`)
 - **Rigged Full-Kit LOD0 Soldiers (`js/fx/realism-models.js`, kill switch `?models2026=0`):** Replaced close/midground blocky soldiers (32 active on HIGH, 16 on MEDIUM; hidden at Drone altitude `y >= 48`) with real rigged `SkinnedMesh` human soldiers (`assets/models/vis2026/soldier_rigged.glb`) driven by `THREE.AnimationMixer` (`Idle`/`Walk`/`Run`) and fitted with full bone-attached tactical kit: primary rifle/DMR in right hand, holstered sidearm on right hip, fitted plate carrier + 3 mag pouches + 2 frag grenades + assault pack on `Spine2`, dual-tube NVG mount on helmet, and 4 role variants (Rifleman, Anti-Tank with slung AT-4, Marksman with scoped DMR, Combat Medic with trauma pack). Distant crowd stays on fast instanced meshes (`js/v11-units.js` skips `_realismModelReplaced` units cleanly).
