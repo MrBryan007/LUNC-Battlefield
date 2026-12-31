@@ -45,3 +45,6 @@ Fix-list status (from the v12.0.93 review):
 
 ## 2026-12-31 — v12.0.95 DRONE HAZE (`?dronehaze=0`, branch `ai/2026-12-31-2`)
 - [x] **Drone-view pale cream wash-out & outer skirt**: fixed. `js/fx/drone-haze.js` applies altitude-aware aerial perspective (camera y 30–90 m) via non-destructive `onBeforeRender`/`onAfterRender` fog save/restore, and harmonizes `ground-skirt` and `ridge-terrain` sky-light + CC0 `leafy_grass` albedo. Ground-level field view is unchanged. Kill switch `?dronehaze=0`.
+
+## 2026-12-31 — v12.0.96 GROUND BLEND (`?groundblend=0`, branch `ai/2026-12-31-3`)
+- [x] **Close-up ground flat pale khaki**: fixed. `js/fx/ground-blend.js` patches `terrain.ground` via `onBeforeCompile` to splat-blend CC0 `brown_mud_02` and `aerial_grass_rock` with distance-faded close-up micro-detail, and adds 2,200 altitude-culled 3D frontline grass/weed tufts + 420 3D mud clods/stones on HIGH (900/180 MEDIUM, 0 LOW/mobile). Kill switch `?groundblend=0`.
