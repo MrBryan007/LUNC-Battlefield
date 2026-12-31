@@ -2,11 +2,15 @@
  * Visual layer only: never touches market data, frontline math, Moon Shot, Commander or DataTruth labels.
  * - Real CC0 1K Poly Haven outdoor sky HDRI (kloofendal_48d_partly_cloudy_puresky_1k.hdr) via pure-JS RGBE loader -> PMREM
  * - Real CC0 1K Poly Haven PBR maps (Diffuse + Normal + packed ARM AO/Roughness/Metalness) on open-world terrain, mud, concrete & rusted steel
- * - High-density Frontline Field Showcase Patch: instanced altitude-culled 3D grass tufts, stacked sandbag bunkers,
- *   camo-netted forward command post, dragon's-teeth anti-tank blocks, weathered boulders, multi-tiered pines,
- *   smoking armored wreck, and ground-contact AO decals
- * - Martin-style pixel budget cap (~2.3M px on HIGH) so Retina MacBooks stay smooth
- * - Showcase camera toggle ('V' key) without altering existing WASD/orbit/zoom/top-down Drone controls
+ * - Natural olive-earth terrain balance (no over-orange dirt from Drone view) + normalScale 0.28 (zero row striping)
+ * - Multi-variant Frontline Field Showcase Patch (no copy-paste: distinct shape/wear/color/damage variants with per-instance randomization):
+ *   * 1,400 altitude-culled 3D grass tufts with per-instance color/height variation
+ *   * 3 sandbag wear/color variants + per-bag slump/tilt jitter
+ *   * 2 outpost/tent variants (camo tarp OP + A-frame woodland supply tent)
+ *   * 3 crate variants, 3 fuel drum variants (upright/dented/tipped), 3 barrier variants, 3 boulder variants
+ *   * 3 pine tree variants (spruce, wide battered, damaged/charred)
+ *   * 2 distinct armored wreck variants (blown-turret tank + overturned charred scout vehicle)
+ * - Martin-style pixel budget cap (~2.3M px on HIGH) & 'V' showcase camera toggle
  * Kill switch: ?vis2026=0 */
 (function (global) {
   'use strict';
@@ -19,7 +23,8 @@
   var animTime = 0, showcaseCamOn = false, savedCam = null;
   var stats = {
     enabled: enabled, built: false, hdriLoaded: false, pbrLoaded: 0,
-    grassTufts: 0, grassVisible: false, props: 0, tier: 'HIGH', pixelCapApplied: false
+    grassTufts: 0, grassVisible: false, props: 0, variantsUsed: true,
+    tier: 'HIGH', pixelCapApplied: false
   };
 
   function E() { return LB.engine; }
@@ -34,8 +39,9 @@
     var x = Math.sin(s * 127.1 + 311.7) * 43758.5453123;
     return x - Math.floor(x);
   }
+  function pick(arr, s) { return arr[Math.floor(seeded(s) * arr.length) % arr.length]; }
 
-  // ---- Pure-JS Radiance RGBE (.hdr) Decoder -> THREE.DataTexture (no external RGBELoader needed) ----
+  // ---- Pure-JS Radiance RGBE (.hdr) Decoder -> THREE.DataTexture ----
   function decodeRGBE(buffer) {
     var bytes = new Uint8Array(buffer);
     var pos = 0, len = bytes.length;
@@ -82,7 +88,6 @@
       } else {
         for (var u = 0; u < width * 4 && pos < len; u++) scanline[u] = bytes[pos++];
       }
-      // Convert RGBE -> tone-compressed sRGB-friendly equirect RGBA8 (high dynamic sun + soft sky bounce)
       var rowOff = (height - 1 - y) * width * 4;
       for (var px = 0; px < width; px++) {
         var e = scanline[px * 4 + 3];
@@ -93,7 +98,6 @@
           g = scanline[px * 4 + 1] * f;
           b = scanline[px * 4 + 2] * f;
         }
-        // Dim HDRI (0.40x) + soft Reinhard compress so PMREM gives crisp directional reflections without washing out matte materials
         r *= 0.40; g *= 0.40; b *= 0.40;
         r = r / (1.0 + r * 0.85);
         g = g / (1.0 + g * 0.85);
@@ -196,12 +200,13 @@
     var eng = E();
     if (!eng || !eng.scene || isLowOrMobile()) return;
 
-    // 1. Open-world field terrain: real 1K CC0 grass/earth/rock PBR blended with vertex colors
+    // 1. Open-world field terrain: real 1K CC0 grass/earth/rock PBR with natural cool-olive tint (eliminates over-orange dirt from Drone view!)
     loadPbrSet('aerial_grass_rock', 22, 14, function (set) {
       try {
         var gm = LB.materials && LB.materials.get ? LB.materials.get('terrain.ground') : null;
         if (gm) {
-          applyPbrToMat(gm, set, { useDiffuse: true, normalScale: 0.28, ao: 0.62, roughness: 0.96, metalness: 0.02, env: 0.42 });
+          if (gm.color && gm.color.setHex) gm.color.setHex(0xa8be9c);
+          applyPbrToMat(gm, set, { useDiffuse: true, normalScale: 0.28, ao: 0.58, roughness: 0.96, metalness: 0.02, env: 0.38 });
         }
         eng.scene.traverse(function (o) {
           if (o && o.isMesh && o.material === gm) ensureUv2(o.geometry);
@@ -209,27 +214,27 @@
       } catch (_) {}
     });
 
-    // 2. Concrete bunkers, barricades & stone structures: real 1K CC0 concrete PBR
+    // 2. Concrete bunkers, barricades & stone structures
     loadPbrSet('concrete_wall_008', 2, 2, function (set) {
       try {
         var keys = ['structure.concrete', 'structure.bunker', 'prop.rock', 'prop.sandbag'];
         if (LB.materials && LB.materials.get) {
           keys.forEach(function (k) {
             var m = LB.materials.get(k);
-            if (m) applyPbrToMat(m, set, { useDiffuse: k !== 'prop.sandbag', normalScale: 0.75, ao: 0.7, roughness: 0.88, env: 0.85 });
+            if (m) applyPbrToMat(m, set, { useDiffuse: k !== 'prop.sandbag', normalScale: 0.72, ao: 0.68, roughness: 0.9, env: 0.55 });
           });
         }
       } catch (_) {}
     });
 
-    // 3. Rusted steel / armor / metal props: real 1K CC0 metal PBR (normal + roughness/AO)
+    // 3. Rusted steel / armor / metal props
     loadPbrSet('rusty_metal_02', 2, 2, function (set) {
       try {
         var keys = ['prop.metal', 'structure.metal', 'unit.bullArmor', 'unit.bearArmor'];
         if (LB.materials && LB.materials.get) {
           keys.forEach(function (k) {
             var m = LB.materials.get(k);
-            if (m) applyPbrToMat(m, set, { useDiffuse: k.indexOf('unit.') !== 0, normalScale: 0.45, ao: 0.5, roughness: 0.62, metalness: 0.42, env: 1.25 });
+            if (m) applyPbrToMat(m, set, { useDiffuse: k.indexOf('unit.') !== 0, normalScale: 0.42, ao: 0.5, roughness: 0.62, metalness: 0.42, env: 1.0 });
           });
         }
       } catch (_) {}
@@ -239,22 +244,21 @@
     loadPbrSet('brown_mud_02', 3, 3, null);
   }
 
-  // ---- Procedural Alpha-Tested Grass Blade Card Texture (crisp multi-blade tuft) ----
   function makeGrassTuftTexture() {
     var c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     var g = c.getContext('2d');
     g.clearRect(0, 0, 256, 256);
-    for (var i = 0; i < 42; i++) {
+    for (var i = 0; i < 44; i++) {
       var bx = 18 + seeded(i * 3.7) * 220;
-      var h = 95 + seeded(i * 7.1) * 145;
-      var lean = (seeded(i * 11.3) - 0.5) * 68;
+      var h = 90 + seeded(i * 7.1) * 150;
+      var lean = (seeded(i * 11.3) - 0.5) * 72;
       var w = 4 + seeded(i * 5.3) * 6;
       var grd = g.createLinearGradient(bx, 256, bx + lean, 256 - h);
-      var dry = seeded(i * 13.7) > 0.68;
-      grd.addColorStop(0, dry ? '#3d3822' : '#2a3b1f');
-      grd.addColorStop(0.55, dry ? '#7c7042' : '#4f6a34');
-      grd.addColorStop(1, dry ? '#b3a368' : '#7b994c');
+      var dry = seeded(i * 13.7) > 0.72;
+      grd.addColorStop(0, dry ? '#3d3927' : '#25381e');
+      grd.addColorStop(0.55, dry ? '#736a46' : '#446030');
+      grd.addColorStop(1, dry ? '#9f9466' : '#6e8c48');
       g.fillStyle = grd;
       g.beginPath();
       g.moveTo(bx - w * 0.5, 256);
@@ -269,21 +273,46 @@
     return tex;
   }
 
-  // ---- Soft Ground-Contact AO Decal Texture ----
+  // Procedural woodland/olive camo canvas texture for outpost canopies & tents
+  function makeCamoTexture(seedOff, palette) {
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    var g = c.getContext('2d');
+    g.fillStyle = palette[0];
+    g.fillRect(0, 0, 256, 256);
+    for (var i = 0; i < 65; i++) {
+      g.fillStyle = palette[1 + (i % (palette.length - 1))];
+      g.beginPath();
+      var x = seeded(i * 4.1 + seedOff) * 256;
+      var y = seeded(i * 7.3 + seedOff) * 256;
+      var rx = 14 + seeded(i * 9.7 + seedOff) * 34;
+      var ry = 10 + seeded(i * 5.9 + seedOff) * 24;
+      g.ellipse(x, y, rx, ry, seeded(i * 2.3) * Math.PI, 0, Math.PI * 2);
+      g.fill();
+    }
+    // subtle fabric weave/dirt wear
+    g.fillStyle = 'rgba(18,20,14,0.12)';
+    for (var w = 0; w < 256; w += 6) g.fillRect(w, 0, 1, 256);
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    if (THREE.sRGBEncoding != null) tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
   function makeContactAoTexture() {
     var c = document.createElement('canvas');
     c.width = 128; c.height = 128;
     var g = c.getContext('2d');
     var grd = g.createRadialGradient(64, 64, 8, 64, 64, 62);
     grd.addColorStop(0, 'rgba(6,10,6,0.72)');
-    grd.addColorStop(0.55, 'rgba(8,12,8,0.36)');
+    grd.addColorStop(0.55, 'rgba(8,12,8,0.34)');
     grd.addColorStop(1, 'rgba(8,12,8,0.0)');
     g.fillStyle = grd;
     g.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   }
 
-  // ---- Build High-Density Open-World Frontline Field Showcase Patch ----
+  // ---- Build Multi-Variant High-Density Open-World Frontline Field Showcase Patch ----
   function buildShowcasePatch() {
     var eng = E();
     if (!eng || !eng.scene || built) return;
@@ -307,47 +336,67 @@
       root.add(m);
     }
 
-    // Shared showcase PBR materials (populated immediately & upgraded as 1K Poly Haven maps arrive)
-    var concMat = new THREE.MeshStandardMaterial({ color: 0x565a54, roughness: 0.92, metalness: 0.04, envMapIntensity: 0.45 });
-    var metalMat = new THREE.MeshStandardMaterial({ color: 0x4e4237, roughness: 0.64, metalness: 0.52, envMapIntensity: 0.85 });
-    var mudMat = new THREE.MeshStandardMaterial({ color: 0x44392b, roughness: 0.96, metalness: 0.02, envMapIntensity: 0.35 });
-    var sandbagMat = new THREE.MeshStandardMaterial({ color: 0x6b6046, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.35 });
-    var woodMat = new THREE.MeshStandardMaterial({ color: 0x433222, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.35 });
-    var camoMat = new THREE.MeshStandardMaterial({ color: 0x26351e, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.35, side: THREE.DoubleSide });
-    var foliageMat = new THREE.MeshStandardMaterial({ color: 0x1b3018, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.32 });
+    // ---- Multi-variant PBR material palettes (wear, color, damage diversity!) ----
+    var concMats = [
+      new THREE.MeshStandardMaterial({ color: 0x5c605a, roughness: 0.92, metalness: 0.04, envMapIntensity: 0.42 }),
+      new THREE.MeshStandardMaterial({ color: 0x4b5049, roughness: 0.95, metalness: 0.03, envMapIntensity: 0.36 }), // mossy/dark concrete
+      new THREE.MeshStandardMaterial({ color: 0x6c685e, roughness: 0.91, metalness: 0.04, envMapIntensity: 0.44 })  // dusty weathered stone
+    ];
+    var metalMats = [
+      new THREE.MeshStandardMaterial({ color: 0x4e4136, roughness: 0.66, metalness: 0.52, envMapIntensity: 0.85 }), // rusted steel
+      new THREE.MeshStandardMaterial({ color: 0x364132, roughness: 0.72, metalness: 0.44, envMapIntensity: 0.75 }), // weathered olive military metal
+      new THREE.MeshStandardMaterial({ color: 0x2a2928, roughness: 0.82, metalness: 0.38, envMapIntensity: 0.65 })  // scorched/charred steel
+    ];
+    var sandbagMats = [
+      new THREE.MeshStandardMaterial({ color: 0x6e644a, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.34 }), // khaki burlap
+      new THREE.MeshStandardMaterial({ color: 0x524c38, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.30 }), // mud-stained olive
+      new THREE.MeshStandardMaterial({ color: 0x807558, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.36 })  // sun-bleached tan
+    ];
+    var woodMats = [
+      new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.34 }), // dark timber
+      new THREE.MeshStandardMaterial({ color: 0x3d4830, roughness: 0.90, metalness: 0.04, envMapIntensity: 0.36 }), // olive ammo crate
+      new THREE.MeshStandardMaterial({ color: 0x5f4e39, roughness: 0.93, metalness: 0.02, envMapIntensity: 0.34 })  // weathered pine crate
+    ];
+    var camoMatA = new THREE.MeshStandardMaterial({
+      map: makeCamoTexture(1.3, ['#2e3d24', '#1f2b18', '#465236', '#3d3626']),
+      roughness: 0.94, metalness: 0.0, envMapIntensity: 0.34, side: THREE.DoubleSide
+    });
+    var camoMatB = new THREE.MeshStandardMaterial({
+      map: makeCamoTexture(9.7, ['#3a422b', '#262e1e', '#59513c', '#22261c']),
+      roughness: 0.95, metalness: 0.0, envMapIntensity: 0.32, side: THREE.DoubleSide
+    });
+    var foliageMats = [
+      new THREE.MeshStandardMaterial({ color: 0x1a3017, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.30 }), // deep spruce
+      new THREE.MeshStandardMaterial({ color: 0x283e1f, roughness: 0.91, metalness: 0.0, envMapIntensity: 0.32 }), // olive pine
+      new THREE.MeshStandardMaterial({ color: 0x2c3622, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.28 })  // dusty/scorched evergreen
+    ];
 
-    // Bind 1K Poly Haven PBR maps once loaded
     setTimeout(function () {
-      if (pbrSets.concrete_wall_008) applyPbrToMat(concMat, pbrSets.concrete_wall_008, { normalScale: 0.85, ao: 0.75, roughness: 0.92, env: 0.45 });
-      if (pbrSets.rusty_metal_02) applyPbrToMat(metalMat, pbrSets.rusty_metal_02, { normalScale: 0.75, ao: 0.7, roughness: 0.62, metalness: 0.52, env: 0.85 });
+      if (pbrSets.concrete_wall_008) {
+        concMats.forEach(function (m) { applyPbrToMat(m, pbrSets.concrete_wall_008, { normalScale: 0.82, ao: 0.72, roughness: 0.92, env: 0.42 }); });
+      }
+      if (pbrSets.rusty_metal_02) {
+        metalMats.forEach(function (m, idx) { applyPbrToMat(m, pbrSets.rusty_metal_02, { useDiffuse: idx === 0, normalScale: 0.72, ao: 0.68, roughness: 0.66 + idx * 0.06, metalness: 0.5 - idx * 0.06, env: 0.8 }); });
+      }
       if (pbrSets.brown_mud_02) {
-        applyPbrToMat(mudMat, pbrSets.brown_mud_02, { normalScale: 0.8, ao: 0.65, roughness: 0.95, env: 0.6 });
-        applyPbrToMat(sandbagMat, pbrSets.brown_mud_02, { useDiffuse: false, normalScale: 0.55, ao: 0.55, roughness: 0.94 });
+        sandbagMats.forEach(function (m) { applyPbrToMat(m, pbrSets.brown_mud_02, { useDiffuse: false, normalScale: 0.55, ao: 0.55, roughness: 0.95 }); });
       }
     }, 1200);
 
-    // 1. Instanced 3D Field Grass Tufts (1400 on HIGH/ULTRA, 600 on MEDIUM; altitude-culled for Drone view!)
+    // 1. Instanced 3D Field Grass Tufts with per-instance color/scale variation (altitude-culled for Drone view!)
     var tuftCount = (tName === 'HIGH' || tName === 'ULTRA') ? 1400 : 600;
     var grassTex = makeGrassTuftTexture();
-    // Crossed 2-plane tuft geometry
-    var p1 = new THREE.PlaneGeometry(0.95, 0.72);
-    p1.translate(0, 0.34, 0);
-    var p2 = new THREE.PlaneGeometry(0.95, 0.72);
-    p2.rotateY(Math.PI * 0.5);
-    p2.translate(0, 0.34, 0);
+    var p1 = new THREE.PlaneGeometry(0.95, 0.72); p1.translate(0, 0.34, 0);
+    var p2 = new THREE.PlaneGeometry(0.95, 0.72); p2.rotateY(Math.PI * 0.5); p2.translate(0, 0.34, 0);
     var tuftGeo = new THREE.BufferGeometry();
     var pos1 = p1.attributes.position.array, pos2 = p2.attributes.position.array;
     var uv1 = p1.attributes.uv.array, uv2 = p2.attributes.uv.array;
     var norm1 = p1.attributes.normal.array, norm2 = p2.attributes.normal.array;
-    var posAll = new Float32Array(pos1.length + pos2.length);
-    posAll.set(pos1, 0); posAll.set(pos2, pos1.length);
-    var uvAll = new Float32Array(uv1.length + uv2.length);
-    uvAll.set(uv1, 0); uvAll.set(uv2, uv1.length);
-    var normAll = new Float32Array(norm1.length + norm2.length);
-    normAll.set(norm1, 0); normAll.set(norm2, norm1.length);
+    var posAll = new Float32Array(pos1.length + pos2.length); posAll.set(pos1, 0); posAll.set(pos2, pos1.length);
+    var uvAll = new Float32Array(uv1.length + uv2.length); uvAll.set(uv1, 0); uvAll.set(uv2, uv1.length);
+    var normAll = new Float32Array(norm1.length + norm2.length); normAll.set(norm1, 0); normAll.set(norm2, norm1.length);
     var idx1 = p1.index.array, idx2 = p2.index.array;
-    var idxAll = new Uint16Array(idx1.length + idx2.length);
-    idxAll.set(idx1, 0);
+    var idxAll = new Uint16Array(idx1.length + idx2.length); idxAll.set(idx1, 0);
     for (var ii = 0; ii < idx2.length; ii++) idxAll[idx1.length + ii] = idx2[ii] + 4;
     tuftGeo.setAttribute('position', new THREE.BufferAttribute(posAll, 3));
     tuftGeo.setAttribute('uv', new THREE.BufferAttribute(uvAll, 2));
@@ -356,65 +405,76 @@
     p1.dispose(); p2.dispose();
 
     var grassMat = new THREE.MeshStandardMaterial({
-      map: grassTex, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.92, metalness: 0.0
+      map: grassTex, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.93, metalness: 0.0, envMapIntensity: 0.35
     });
     grassInst = new THREE.InstancedMesh(tuftGeo, grassMat, tuftCount);
     grassInst.receiveShadow = true;
     grassInst.castShadow = false;
     var dummy = new THREE.Object3D();
+    var gColors = [new THREE.Color(0x9ab37c), new THREE.Color(0x7c9662), new THREE.Color(0xb0a876)];
     var placed = 0;
     for (var g = 0; g < tuftCount * 2 && placed < tuftCount; g++) {
-      // Dense around the frontline showcase patch (-32..+32, -22..+22)
       var gx = (seeded(g * 4.13 + 1) - 0.5) * 66;
       var gz = (seeded(g * 8.27 + 7) - 0.5) * 44;
-      // Leave muddy no-man's-land center trench slightly sparser
       if (Math.abs(gx) < 2.2 && seeded(g * 19.1) < 0.72) continue;
       var gy = H(gx, gz);
-      var sc = 0.65 + seeded(g * 13.3) * 0.95;
+      var sc = 0.6 + seeded(g * 13.3) * 1.0;
       dummy.position.set(gx, gy - 0.04, gz);
-      dummy.rotation.set((seeded(g * 5.1) - 0.5) * 0.14, seeded(g * 9.7) * Math.PI * 2, (seeded(g * 3.3) - 0.5) * 0.14);
-      dummy.scale.set(sc, sc * (0.75 + seeded(g * 6.7) * 0.55), sc);
+      dummy.rotation.set((seeded(g * 5.1) - 0.5) * 0.16, seeded(g * 9.7) * Math.PI * 2, (seeded(g * 3.3) - 0.5) * 0.16);
+      dummy.scale.set(sc, sc * (0.72 + seeded(g * 6.7) * 0.6), sc);
       dummy.updateMatrix();
-      grassInst.setMatrixAt(placed++, dummy.matrix);
+      grassInst.setMatrixAt(placed, dummy.matrix);
+      if (grassInst.setColorAt) grassInst.setColorAt(placed, pick(gColors, g * 17.3));
+      placed++;
     }
     grassInst.count = placed;
     grassInst.instanceMatrix.needsUpdate = true;
+    if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
     root.add(grassInst);
     stats.grassTufts = placed;
     stats.grassVisible = true;
 
-    // 2. Curved Sandbag Firing Bunkers & Trench Emplacements in Showcase Patch
-    var bagGeo = new THREE.BoxGeometry(0.68, 0.24, 0.34);
-    ensureUv2(bagGeo);
-    function addSandbagArc(cx, cz, radius, startAng, endAng, rows) {
+    // 2. Multi-Variant Sandbag Firing Bunkers (3 wear/color mats + per-bag size/slump/gap randomization)
+    var bagGeos = [
+      new THREE.BoxGeometry(0.68, 0.23, 0.34),
+      new THREE.BoxGeometry(0.60, 0.26, 0.36),
+      new THREE.BoxGeometry(0.74, 0.20, 0.32)
+    ];
+    bagGeos.forEach(ensureUv2);
+    function addSandbagArc(cx, cz, radius, startAng, endAng, rows, seedBase) {
       addAoDecal(cx, cz, radius * 2.5, radius * 2.5);
       for (var r = 0; r < rows; r++) {
         var steps = Math.max(5, Math.floor((endAng - startAng) * radius * 1.45));
         for (var s = 0; s <= steps; s++) {
-          var a = startAng + (endAng - startAng) * (s / steps) + (r % 2) * 0.06;
-          var bx = cx + Math.cos(a) * radius;
-          var bz = cz + Math.sin(a) * radius;
-          var bag = new THREE.Mesh(bagGeo, sandbagMat);
-          bag.position.set(bx, H(bx, bz) + 0.12 + r * 0.21, bz);
-          bag.rotation.y = -a + Math.PI * 0.5;
+          var sd = seedBase + r * 31 + s * 7.3;
+          // Occasional battle-damaged gap on top row
+          if (r === rows - 1 && seeded(sd + 3.1) > 0.84) continue;
+          var a = startAng + (endAng - startAng) * (s / steps) + (r % 2) * 0.06 + (seeded(sd) - 0.5) * 0.04;
+          var rr = radius + (seeded(sd + 1.7) - 0.5) * 0.12;
+          var bx = cx + Math.cos(a) * rr;
+          var bz = cz + Math.sin(a) * rr;
+          var bag = new THREE.Mesh(pick(bagGeos, sd + 2.1), pick(sandbagMats, sd + 5.7));
+          bag.position.set(bx, H(bx, bz) + 0.11 + r * 0.20, bz);
+          bag.rotation.set((seeded(sd + 4.3) - 0.5) * 0.12, -a + Math.PI * 0.5 + (seeded(sd + 6.1) - 0.5) * 0.16, (seeded(sd + 8.9) - 0.5) * 0.1);
           bag.castShadow = true; bag.receiveShadow = true;
           root.add(bag);
         }
       }
       stats.props++;
     }
-    addSandbagArc(-9.5, 6.2, 2.2, -0.9, 1.35, 3);
-    addSandbagArc(-5.2, 1.5, 1.9, -1.1, 1.1, 3);
-    addSandbagArc(7.8, 4.8, 2.1, Math.PI - 1.2, Math.PI + 1.1, 3);
-    addSandbagArc(9.4, -5.5, 2.0, Math.PI - 1.0, Math.PI + 1.2, 3);
+    addSandbagArc(-9.5, 6.2, 2.2, -0.9, 1.35, 3, 11);
+    addSandbagArc(-5.2, 1.5, 1.9, -1.1, 1.1, 3, 47);
+    addSandbagArc(7.8, 4.8, 2.1, Math.PI - 1.2, Math.PI + 1.1, 3, 83);
+    addSandbagArc(9.4, -5.5, 2.0, Math.PI - 1.0, Math.PI + 1.2, 2, 119);
 
-    // 3. Bull Forward Observation Outpost (Camo Netting Canopy + Radio Mast + Fuel Drums + Ammo Crates + Duckboards)
+    // 3A. Outpost Variant A: Bull Camo-Netted Forward Observation Post (-10.5, 2.8)
     var opX = -10.5, opZ = 2.8, opY = H(opX, opZ);
     addAoDecal(opX, opZ, 6.8, 5.4);
     var postGeo = new THREE.CylinderGeometry(0.08, 0.09, 2.6, 8);
-    [[-2.1, -1.4], [2.1, -1.4], [-2.1, 1.4], [2.1, 1.4]].forEach(function (p) {
-      var m = new THREE.Mesh(postGeo, woodMat);
+    [[-2.1, -1.4], [2.1, -1.4], [-2.1, 1.4], [2.1, 1.4]].forEach(function (p, i) {
+      var m = new THREE.Mesh(postGeo, woodMats[0]);
       m.position.set(opX + p[0], H(opX + p[0], opZ + p[1]) + 1.25, opZ + p[1]);
+      m.rotation.z = (seeded(i * 5.3) - 0.5) * 0.08;
       m.castShadow = true; m.receiveShadow = true;
       root.add(m);
     });
@@ -422,131 +482,199 @@
     var cPos = canopyGeo.attributes.position;
     for (var vi = 0; vi < cPos.count; vi++) {
       var vx = cPos.getX(vi), vy = cPos.getY(vi);
-      cPos.setZ(vi, -0.18 * (1 - (vx * vx) / 6.5) * (1 - (vy * vy) / 3.5));
+      cPos.setZ(vi, -0.22 * (1 - (vx * vx) / 6.5) * (1 - (vy * vy) / 3.5) + (seeded(vi * 3.1) - 0.5) * 0.06);
     }
     canopyGeo.computeVertexNormals();
-    var canopy = new THREE.Mesh(canopyGeo, camoMat);
+    var canopy = new THREE.Mesh(canopyGeo, camoMatA);
     canopy.rotation.x = -Math.PI * 0.5;
+    canopy.rotation.z = 0.05;
     canopy.position.set(opX, opY + 2.52, opZ);
     canopy.castShadow = true; canopy.receiveShadow = true;
     root.add(canopy);
 
-    // Timber duckboards + ammo crates + steel fuel drums
-    var boardGeo = new THREE.BoxGeometry(2.6, 0.08, 0.55);
-    ensureUv2(boardGeo);
-    for (var d = 0; d < 4; d++) {
-      var db = new THREE.Mesh(boardGeo, woodMat);
-      db.position.set(opX + 1.8 + d * 0.65, H(opX + 1.8 + d * 0.65, opZ - 1.5) + 0.04, opZ - 1.5);
-      db.rotation.y = Math.PI * 0.5;
-      db.receiveShadow = true;
-      root.add(db);
-    }
-    var drumGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.92, 12);
-    ensureUv2(drumGeo);
-    [[-1.3, 0.6], [-0.55, 0.85], [1.4, -0.6]].forEach(function (dp) {
-      var dr = new THREE.Mesh(drumGeo, metalMat);
-      dr.position.set(opX + dp[0], H(opX + dp[0], opZ + dp[1]) + 0.46, opZ + dp[1]);
+    // 3B. Outpost Variant B: A-Frame Woodland Field Supply Tent on opposite flank (12.2, 6.4)
+    var tx = 12.2, tz = 6.4, ty = H(tx, tz);
+    addAoDecal(tx, tz, 5.2, 4.2);
+    var tentGeo = new THREE.CylinderGeometry(0.05, 1.9, 3.8, 3);
+    tentGeo.rotateZ(Math.PI * 0.5);
+    tentGeo.scale(1, 0.85, 1.05);
+    var tent = new THREE.Mesh(tentGeo, camoMatB);
+    tent.position.set(tx, ty + 0.95, tz);
+    tent.rotation.y = -0.35;
+    tent.castShadow = true; tent.receiveShadow = true;
+    root.add(tent);
+    stats.props += 2;
+
+    // 4. Multi-Variant Crates (3 distinct shapes & 3 materials) + Multi-Variant Fuel Drums (upright, dented olive, tipped-over)
+    var crateVariants = [
+      { geo: new THREE.BoxGeometry(0.95, 0.42, 0.48), mat: woodMats[1] }, // long olive ammo chest
+      { geo: new THREE.BoxGeometry(0.68, 0.62, 0.58), mat: woodMats[2] }, // tall weathered supply crate
+      { geo: new THREE.BoxGeometry(0.56, 0.34, 0.44), mat: woodMats[0] }  // small dark ration box
+    ];
+    crateVariants.forEach(function (cv) { ensureUv2(cv.geo); });
+    [
+      [opX + 0.65, opZ + 0.45, 0, 0.15, 0],
+      [opX + 1.15, opZ + 0.62, 1, -0.42, 0],
+      [opX + 0.85, opZ + 0.48, 2, 0.65, 0.42], // stacked on top
+      [tx - 1.8, tz + 1.1, 1, 0.35, 0],
+      [tx - 1.1, tz + 1.35, 0, -0.18, 0]
+    ].forEach(function (cp, idx) {
+      var cv = crateVariants[cp[2]];
+      var cm = new THREE.Mesh(cv.geo, cv.mat);
+      cm.position.set(cp[0], H(cp[0], cp[1]) + 0.24 + cp[4], cp[1]);
+      cm.rotation.set(idx === 2 ? 0.04 : 0, cp[3], idx === 4 ? -0.06 : 0);
+      cm.castShadow = true; cm.receiveShadow = true;
+      root.add(cm);
+    });
+
+    var drumGeoA = new THREE.CylinderGeometry(0.32, 0.32, 0.92, 12);
+    var drumGeoB = new THREE.CylinderGeometry(0.30, 0.33, 0.86, 10); // slightly dented silhouette
+    ensureUv2(drumGeoA); ensureUv2(drumGeoB);
+    [
+      { x: opX - 1.35, z: opZ + 0.55, g: drumGeoA, m: metalMats[0], tipped: false, yaw: 0.2 },
+      { x: opX - 0.62, z: opZ + 0.88, g: drumGeoB, m: metalMats[1], tipped: false, yaw: 1.4 },
+      { x: opX + 1.55, z: opZ - 0.65, g: drumGeoA, m: metalMats[2], tipped: true,  yaw: 0.7 }, // tipped on its side!
+      { x: tx + 1.6,   z: tz - 1.2,   g: drumGeoB, m: metalMats[0], tipped: false, yaw: 2.1 }
+    ].forEach(function (dp) {
+      var dr = new THREE.Mesh(dp.g, dp.m);
+      dr.position.set(dp.x, H(dp.x, dp.z) + (dp.tipped ? 0.31 : 0.45), dp.z);
+      dr.rotation.set(dp.tipped ? Math.PI * 0.5 : 0, dp.yaw, dp.tipped ? 0.35 : 0);
       dr.castShadow = true; dr.receiveShadow = true;
       root.add(dr);
     });
-    var crateGeo = new THREE.BoxGeometry(0.85, 0.48, 0.52);
-    ensureUv2(crateGeo);
-    for (var cr = 0; cr < 3; cr++) {
-      var cm = new THREE.Mesh(crateGeo, woodMat);
-      cm.position.set(opX + 0.6 + cr * 0.35, opY + 0.24 + (cr === 2 ? 0.48 : 0), opZ + 0.45);
-      cm.rotation.y = cr * 0.22;
-      cm.castShadow = true; cm.receiveShadow = true;
-      root.add(cm);
+
+    // Timber duckboards + radio mast + blinking beacon
+    var boardGeo = new THREE.BoxGeometry(2.4, 0.08, 0.52); ensureUv2(boardGeo);
+    for (var d = 0; d < 4; d++) {
+      var db = new THREE.Mesh(boardGeo, woodMats[d % 2 === 0 ? 0 : 2]);
+      db.position.set(opX + 1.7 + d * 0.64, H(opX + 1.7 + d * 0.64, opZ - 1.45) + 0.04, opZ - 1.45);
+      db.rotation.y = Math.PI * 0.5 + (seeded(d * 4.3) - 0.5) * 0.08;
+      db.receiveShadow = true;
+      root.add(db);
     }
-    // Radio mast + blinking amber-red tactical beacon
-    var mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 5.4, 8), metalMat);
+    var mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 5.4, 8), metalMats[1]);
     mast.position.set(opX - 2.3, opY + 2.7, opZ - 1.5);
     mast.castShadow = true;
     root.add(mast);
-    var beaconMat = new THREE.MeshBasicMaterial({ color: 0xff5522, toneMapped: false });
-    beaconLight = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), beaconMat);
+    beaconLight = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff5522, toneMapped: false })
+    );
     beaconLight.position.set(opX - 2.3, opY + 5.45, opZ - 1.5);
     root.add(beaconLight);
-    stats.props += 8;
+    stats.props += 10;
 
-    // 4. Concrete Dragon's-Teeth Anti-Tank Obstacles (PBR concrete_wall_008)
-    var toothGeo = new THREE.ConeGeometry(0.72, 1.22, 4);
-    ensureUv2(toothGeo);
-    var teethCoords = [
-      [-4.2, 8.4], [-2.5, 8.8], [-0.8, 8.3], [-3.4, 10.2], [-1.6, 10.5],
-      [3.8, -4.6], [5.4, -4.9], [7.0, -4.4], [4.6, -6.3]
+    // 5. Multi-Variant Anti-Tank Barriers (intact pyramid, chipped/tilted tooth, low concrete Jersey slab)
+    var toothIntact = new THREE.ConeGeometry(0.72, 1.22, 4);
+    var toothChipped = new THREE.CylinderGeometry(0.24, 0.74, 0.96, 4);
+    var jerseySlab = new THREE.BoxGeometry(1.65, 0.78, 0.52);
+    [toothIntact, toothChipped, jerseySlab].forEach(ensureUv2);
+    var barrierSpecs = [
+      [-4.2, 8.4, 0], [-2.5, 8.8, 1], [-0.8, 8.3, 0], [-3.3, 10.3, 2], [-1.5, 10.6, 1],
+      [3.8, -4.6, 0], [5.4, -4.9, 2], [7.2, -4.4, 1], [4.6, -6.3, 0]
     ];
-    teethCoords.forEach(function (tc, idx) {
-      var tm = new THREE.Mesh(toothGeo, concMat);
-      tm.position.set(tc[0], H(tc[0], tc[1]) + 0.52, tc[1]);
-      tm.rotation.y = Math.PI * 0.25 + (seeded(idx * 3.1) - 0.5) * 0.2;
+    barrierSpecs.forEach(function (tc, idx) {
+      var geo = tc[2] === 0 ? toothIntact : (tc[2] === 1 ? toothChipped : jerseySlab);
+      var tm = new THREE.Mesh(geo, concMats[idx % concMats.length]);
+      tm.position.set(tc[0], H(tc[0], tc[1]) + (tc[2] === 2 ? 0.38 : 0.48), tc[1]);
+      tm.rotation.set(tc[2] === 1 ? 0.14 : 0, Math.PI * 0.25 + (seeded(idx * 3.1) - 0.5) * 0.35, tc[2] === 1 ? -0.12 : 0);
       tm.castShadow = true; tm.receiveShadow = true;
       root.add(tm);
       addAoDecal(tc[0], tc[1], 2.0, 2.0);
     });
-    stats.props += teethCoords.length;
+    stats.props += barrierSpecs.length;
 
-    // 5. Weathered Field Boulders & Earth Berms
-    var rockGeo = new THREE.DodecahedronGeometry(0.85, 1);
-    ensureUv2(rockGeo);
-    var rockCoords = [
-      [-14.5, 4.2, 1.15], [-7.8, 12.2, 0.9], [2.2, 9.6, 1.25], [11.5, 8.2, 1.05],
-      [-16.2, -7.4, 1.4], [14.2, -8.8, 1.3], [-3.5, -9.2, 0.95]
+    // 6. Multi-Variant Field Boulders (3 distinct rock geometries & stone/moss tints)
+    var rockGeos = [
+      new THREE.DodecahedronGeometry(0.85, 1),
+      new THREE.IcosahedronGeometry(0.78, 0),
+      new THREE.OctahedronGeometry(0.92, 1)
     ];
-    rockCoords.forEach(function (rc, idx) {
-      var rk = new THREE.Mesh(rockGeo, concMat);
-      rk.position.set(rc[0], H(rc[0], rc[1]) + rc[2] * 0.35, rc[1]);
-      rk.scale.set(rc[2] * 1.25, rc[2] * 0.72, rc[2] * 1.05);
+    rockGeos.forEach(ensureUv2);
+    [
+      [-14.5, 4.2, 1.15, 0], [-7.8, 12.2, 0.9, 1], [2.2, 9.6, 1.25, 2], [11.5, 8.2, 1.05, 0],
+      [-16.2, -7.4, 1.4, 2], [14.2, -8.8, 1.3, 1], [-3.5, -9.2, 0.95, 0]
+    ].forEach(function (rc, idx) {
+      var rk = new THREE.Mesh(rockGeos[rc[3]], concMats[idx % concMats.length]);
+      rk.position.set(rc[0], H(rc[0], rc[1]) + rc[2] * 0.34, rc[1]);
+      rk.scale.set(rc[2] * (1.1 + seeded(idx * 4.1) * 0.4), rc[2] * (0.55 + seeded(idx * 6.3) * 0.35), rc[2] * (0.9 + seeded(idx * 8.7) * 0.35));
       rk.rotation.set(seeded(idx * 5.2), seeded(idx * 9.1), seeded(idx * 2.7));
       rk.castShadow = true; rk.receiveShadow = true;
       root.add(rk);
       addAoDecal(rc[0], rc[1], rc[2] * 2.6, rc[2] * 2.4);
     });
 
-    // 6. Multi-Tiered Natural Field Pines & Scrub Bushes around Showcase Flanks
-    function addPine(px, pz, sc) {
+    // 7. Multi-Variant Field Pines (0: tall narrow spruce, 1: wide battered pine, 2: damaged/charred half-stripped pine)
+    function addPineVariant(px, pz, sc, variant, seed) {
       var py = H(px, pz);
       addAoDecal(px, pz, 3.6 * sc, 3.6 * sc);
-      var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * sc, 0.2 * sc, 2.2 * sc, 7), woodMat);
-      trunk.position.set(px, py + 1.05 * sc, pz);
+      var lean = (seeded(seed + 1.1) - 0.5) * 0.12;
+      var trunkH = (variant === 0 ? 2.6 : (variant === 2 ? 3.2 : 2.1)) * sc;
+      var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * sc, 0.21 * sc, trunkH, 7), woodMats[variant === 2 ? 0 : 2]);
+      trunk.position.set(px, py + trunkH * 0.48, pz);
+      trunk.rotation.z = lean;
       trunk.castShadow = true;
       root.add(trunk);
-      for (var tierIdx = 0; tierIdx < 4; tierIdx++) {
-        var r = (1.65 - tierIdx * 0.34) * sc;
-        var h = (1.75 - tierIdx * 0.22) * sc;
-        var cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), foliageMat);
-        cone.position.set(px, py + (2.0 + tierIdx * 1.05) * sc, pz);
-        cone.rotation.y = tierIdx * 0.55;
+
+      var tiers = variant === 2 ? 2 : (variant === 0 ? 5 : 4);
+      var fMat = foliageMats[variant % foliageMats.length];
+      for (var tIdx = 0; tIdx < tiers; tIdx++) {
+        var r = ((variant === 0 ? 1.35 : 1.78) - tIdx * (variant === 0 ? 0.24 : 0.36)) * sc;
+        var h = ((variant === 0 ? 1.65 : 1.85) - tIdx * 0.2) * sc;
+        var cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8 + (variant % 2)), fMat);
+        cone.position.set(px + lean * tIdx * 0.35, py + ((variant === 2 ? 2.8 : 1.9) + tIdx * (variant === 0 ? 0.92 : 1.05)) * sc, pz);
+        cone.rotation.set((seeded(seed + tIdx * 3.1) - 0.5) * 0.08, tIdx * 0.7 + seeded(seed), lean);
         cone.castShadow = true; cone.receiveShadow = true;
         root.add(cone);
       }
       stats.props++;
     }
     [
-      [-19.5, 6.5, 1.15], [-21.0, 11.2, 0.95], [-16.8, -11.5, 1.2],
-      [17.5, 9.8, 1.1], [19.8, -10.5, 1.25], [-8.5, -13.2, 1.0]
-    ].forEach(function (pt) { addPine(pt[0], pt[1], pt[2]); });
+      [-19.5, 6.5, 1.18, 0, 1], [-21.0, 11.2, 0.95, 2, 2], [-16.8, -11.5, 1.22, 1, 3],
+      [17.5, 9.8, 1.08, 1, 4], [19.8, -10.5, 1.26, 0, 5], [-8.5, -13.2, 0.98, 2, 6]
+    ].forEach(function (pt) { addPineVariant(pt[0], pt[1], pt[2], pt[3], pt[4]); });
 
-    // 7. Smoking Burned-Out Armored Wreck in No-Man's-Land (x = 1.8, z = 2.6) with warm ember sparks
+    // 8A. Wreck Variant A: Burned-Out Tank Hull with Blown-Off Tilted Turret (1.8, 2.6)
     var wx = 1.8, wz = 2.6, wy = H(wx, wz);
     addAoDecal(wx, wz, 5.2, 3.6);
-    var hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.85, 1.85), metalMat);
-    ensureUv2(hull.geometry);
+    var hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.85, 1.85), metalMats[0]); ensureUv2(hull.geometry);
     hull.position.set(wx, wy + 0.42, wz);
     hull.rotation.set(0.08, 0.42, -0.11);
     hull.castShadow = true; hull.receiveShadow = true;
     root.add(hull);
-    var turret = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.58, 1.25), metalMat);
-    turret.position.set(wx - 0.15, wy + 1.02, wz + 0.12);
-    turret.rotation.set(-0.06, 0.95, 0.14);
+    var turret = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.58, 1.25), metalMats[2]); ensureUv2(turret.geometry);
+    turret.position.set(wx - 0.45, wy + 0.98, wz + 0.42);
+    turret.rotation.set(-0.18, 1.15, 0.24);
     turret.castShadow = true;
     root.add(turret);
+    var barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.1, 8), metalMats[2]);
+    barrel.rotation.z = Math.PI * 0.5;
+    barrel.position.set(wx + 0.45, wy + 1.05, wz + 0.55);
+    barrel.rotation.y = 0.7;
+    root.add(barrel);
     var glowCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.45, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.72, toneMapped: false })
+      new THREE.SphereGeometry(0.42, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.7, toneMapped: false })
     );
     glowCore.position.set(wx + 0.25, wy + 0.82, wz - 0.15);
     root.add(glowCore);
+
+    // 8B. Wreck Variant B: Charred Overturned Armored Scout Vehicle (-2.8, -3.4)
+    var sx = -2.8, sz = -3.4, sy = H(sx, sz);
+    addAoDecal(sx, sz, 4.2, 2.8);
+    var scoutBody = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.72, 1.38), metalMats[1]); ensureUv2(scoutBody.geometry);
+    scoutBody.position.set(sx, sy + 0.46, sz);
+    scoutBody.rotation.set(0.28, -0.65, 2.72); // overturned on its side/roof!
+    scoutBody.castShadow = true; scoutBody.receiveShadow = true;
+    root.add(scoutBody);
+    var wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 10);
+    [[-0.8, 0.65], [0.85, 0.65], [-0.8, -0.65]].forEach(function (wp) { // 3 wheels (1 missing!)
+      var wh = new THREE.Mesh(wheelGeo, metalMats[2]);
+      wh.position.set(sx + wp[0] * 0.75, sy + 0.55, sz + wp[1] * 0.7);
+      wh.rotation.set(0.4, 0.3, 1.2);
+      root.add(wh);
+    });
+    stats.props += 2;
 
     var eCount = 36;
     var ePos = new Float32Array(eCount * 3);
@@ -564,7 +692,6 @@
     stats.built = true;
   }
 
-  // ---- Martin-Style Pixel Budget Cap (~2.3M pixels on HIGH) ----
   function applyPixelBudget() {
     try {
       var eng = E();
@@ -582,13 +709,11 @@
     } catch (_) {}
   }
 
-  // ---- Per-Frame Update (Altitude-Culled Grass LOD + Beacon + Wreck Embers) ----
   function tick(dt) {
     if (!enabled || !built) return;
     animTime += Math.min(dt || 0.016, 0.05);
     var eng = E();
     if (grassInst && eng && eng.camera) {
-      // Smoothly hide 3D grass tufts when zoomed way out in Bird's-Eye / Drone view for crisp perf
       var vis = eng.camera.position.y < 44;
       if (grassInst.visible !== vis) {
         grassInst.visible = vis;
@@ -612,7 +737,6 @@
     }
   }
 
-  // ---- Showcase Field Camera Toggle ('V' key, non-destructive) ----
   function toggleShowcaseCamera() {
     var eng = E();
     if (!eng || !eng.camera) return;
