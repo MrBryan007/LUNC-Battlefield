@@ -1,5 +1,10 @@
 # Changelog
 
+## v12.0.99 — FIELD COVER: barbed wire / concertina lines + steel hedgehog tank traps (?fieldcover=0) (2026-12-31, AI build; PC-first)
+- **Quick field cover (`js/fx/field-cover.js`, kill switch `?fieldcover=0`):** arsenal build-order slice 4. Adds 4 barbed-wire belts in no-man's-land beside the central road (84 posts, 3 sagging strands with barbs, 80 concertina coils on HIGH/MEDIUM) and 34 steel hedgehog tank traps in two rows nearer the road. Three wear variants each (timber/steel posts; fresh, rusted and mud-caked steel). LOW/mobile uses fewer instances (58 posts, 27 coils, 23 hedgehogs). Procedural geometry only, no new assets. Cosmetic only: never touches frontline math, armies or market data.
+- **Honest look:** hedgehogs read clearly up close; the wire strands are thin and easy to miss at field and drone distance, and both are simple procedural shapes, not photoreal.
+- **Tests:** `node --check` all JS, `markets-layer`, `p0-hardening`, `progression-persist`, `stabilization-smoke` PASS; headless 1920x1080 HIGH, 1280x800@2x HIGH, MEDIUM, LOW, `?fieldcover=0`, and 390x844 iPhone: 0 page errors. Matched composites in `docs/v12099-shots/`.
+
 ## v12.0.98 — MARKETS LAYER: isolated crypto + forex data layer and compact ticker (?markets=0, ?marketticker=1) (2026-12-31, AI build; PC-first)
 - **Isolated data layer (`js/markets/markets-core.js`, `LUNCBattle.markets`):** first slice of `docs/MARKETS-EXPANSION.md`. Reads free public feeds only: CoinGecko crypto (LUNC pinned first, BTC, ETH, SOL, USTC; DefiLlama fallback) polled every 60 s, and Frankfurter/ECB daily forex (EUR/USD, GBP/USD, USD/JPY). Never writes to `price-territory.js`, `market.js`, army sizes or the frontline.
 - **Data-truth labels:** crypto is `LIVE` only when the provider timestamp is under 3 minutes old, `PARTIAL` (cached) when older, and `UNAVAILABLE` (shown as "—") when no usable value exists. Forex is always `PARTIAL · ECB daily <date>`. Malformed, zero or NaN values are rejected, never fabricated.
