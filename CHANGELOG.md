@@ -1,5 +1,10 @@
 # Changelog
 
+## v12.0.95 — DRONE HAZE: altitude-aware aerial perspective + far-ground harmonize (?dronehaze=0) (2026-12-31, AI build; PC-first)
+- **Altitude-aware aerial perspective (`js/fx/drone-haze.js`, kill switch `?dronehaze=0`):** From full zoom-out (Commander / drone altitude, `y` 30–90 m), pushes fog near/far out (up to 1.8× near / 2.4× far, reduced under heavy weather fog) and shifts fog toward a cool blue-grey aerial haze via `scene.onBeforeRender`/`onAfterRender` save/restore so ground-level lighting, weather, and theater fog stay untouched.
+- **Far-ground harmonize:** Lowers `envMapIntensity` on `ground-skirt` (0.30) and `ridge-terrain` (0.45) to match the field terrain and applies the CC0 `leafy_grass` albedo with natural olive tint to the outer skirt, fixing the pale cream wash-out from drone altitude.
+- **Tests:** `node --check` (0 errors), `p0-hardening`, `progression-persist`, `stabilization-smoke` all PASS; headless loads at `1920x1080` HIGH, `1280x800@2x` HIGH, MEDIUM, LOW, `?dronehaze=0` kill switch, and `390x844` iPhone all 0 page errors. Matched before/after composites in `docs/v12095-shots/`.
+
 ## v12.0.94 — FIELD KIT: Bull & Bear camo for the rigged soldiers (?kitcamo=0) + Dec 30 field/sound integration (2026-12-31, AI build; PC-first)
 - **First deploy of the Dec 30 work to main.** This release ships v12.0.88–v12.0.93 and the Dec 30 sound branch together:
   - **v12.0.92 OPEN FIELD 2026** (`?vis2026=0`): the city layers become opt-in again (`?finrow=1`, `?wetstreets=1`, `?deadfire=1`, `?deadx=1`). It adds CC0 Poly Haven PBR, the HDRI sky light, the AgX-style grade and the field showcase patch.

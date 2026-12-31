@@ -42,3 +42,6 @@ Fix-list status (from the v12.0.93 review):
 - [~] **Close-up ground flat pale khaki**: re-checked on the merged build (v12.0.93 + today). At the 6 m close-up the ground now renders the leafy_grass PBR with olive/mud vertex tint, so no change was made. From full zoom-out, the ground skirt outside the playfield still reads pale cream (queued).
 - [ ] Distant crowd units / helicopters / tents / smoke spheres still low-poly (queued).
 - [ ] `?three=170` migration (queued; deep-dive slice 2).
+
+## 2026-12-31 — v12.0.95 DRONE HAZE (`?dronehaze=0`, branch `ai/2026-12-31-2`)
+- [x] **Drone-view pale cream wash-out & outer skirt**: fixed. `js/fx/drone-haze.js` applies altitude-aware aerial perspective (camera y 30–90 m) via non-destructive `onBeforeRender`/`onAfterRender` fog save/restore, and harmonizes `ground-skirt` and `ridge-terrain` sky-light + CC0 `leafy_grass` albedo. Ground-level field view is unchanged. Kill switch `?dronehaze=0`.
