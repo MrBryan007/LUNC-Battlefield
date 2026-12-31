@@ -1,5 +1,62 @@
 # Changelog
 
+## v12.0.94 — FIELD KIT: Bull & Bear camo for the rigged soldiers (?kitcamo=0) + Dec 30 field/sound integration (2026-12-31, AI build; PC-first)
+- **First deploy of the Dec 30 work to main.** This release ships v12.0.88–v12.0.93 and the Dec 30 sound branch together:
+  - **v12.0.92 OPEN FIELD 2026** (`?vis2026=0`): the city layers become opt-in again (`?finrow=1`, `?wetstreets=1`, `?deadfire=1`, `?deadx=1`). It adds CC0 Poly Haven PBR, the HDRI sky light, the AgX-style grade and the field showcase patch.
+  - **v12.0.93 REALISM MODELS** (`?models2026=0`).
+  - **REAL SFX** (`?realsfx=0`, built on branch ai/2026-12-30-sfx1 as "v12.0.92-sfx"; renumbered into this release): recorded CC0 per-weapon gunfire, tank cannon, shells, near-miss cracks and field ambience, with HRTF positional audio and a limiter. See docs/SOUND-2026.md and assets/audio/ATTRIBUTIONS.md.
+- **FIELD KIT** (`js/fx/kit-camo.js`, hooked from `js/fx/realism-models.js`). This fixes the top item of the v12.0.93 review: the rigged LOD0 soldiers rendered orange/bronze.
+  - The rigged soldier atlas is repainted in the browser at load time. Tan armor plates become faction camo (**Bull** woodland olive/green/brown/black; **Bear** ash-grey urban). Olive fabric becomes the faction fabric tone, and the red stripes become a faction insignia color (Bull emerald, Bear crimson). Chips, straps and metal keep the original texel value, so the wear detail survives.
+  - 2 wear variants per faction (clean / field-dusty) are spread across the 32 rigged soldiers: 4 textures and 8 shared materials in total. There are no new binary assets.
+  - **Kill switch** `?kitcamo=0` restores the v12.0.93 tint.
+  - Matched before (`?kitcamo=0`) / after shots at 1920×1080 HIGH, same camera poses: `docs/v12094-shots/` (compare-closeup, compare-closeupbull, compare-field, compare-drone).
+- Tests: node --check on every js/tests file; p0-hardening, progression-persist, stabilization-smoke and xss-browser all pass. 11 headless loads (1920×1080 HIGH, 1280×800@2x HIGH, MEDIUM, LOW, ULTRA, 390×844 iPhone, plus `?kitcamo=0`, `?models2026=0`, `?vis2026=0`, `?realsfx=0` and `?finrow=1`) had 0 page errors. The renderer was SwiftShader, so FPS was not measured on real hardware.
+
+## v12.0.93 — REALISM MODELS (2026-12-30, branch `ai/2026-12-30-vis2`)
+- **Rigged Full-Kit LOD0 Soldiers (`js/fx/realism-models.js`, kill switch `?models2026=0`):** Replaced close/midground blocky soldiers (32 active on HIGH, 16 on MEDIUM; hidden at Drone altitude `y >= 48`) with real rigged `SkinnedMesh` human soldiers (`assets/models/vis2026/soldier_rigged.glb`) driven by `THREE.AnimationMixer` (`Idle`/`Walk`/`Run`) and fitted with full bone-attached tactical kit: primary rifle/DMR in right hand, holstered sidearm on right hip, fitted plate carrier + 3 mag pouches + 2 frag grenades + assault pack on `Spine2`, dual-tube NVG mount on helmet, and 4 role variants (Rifleman, Anti-Tank with slung AT-4, Marksman with scoped DMR, Combat Medic with trauma pack). Distant crowd stays on fast instanced meshes (`js/v11-units.js` skips `_realismModelReplaced` units cleanly).
+- **Detailed Multi-Part PBR Main Battle Tanks (`js/fx/realism-models.js`):** Replaced up to 24 nearest armor units (12 Bull M1A2/Leopard-style, 12 Bear T-90-style; 3 camo/wear/damage variants per faction) with sloped glacis, roadwheels/tracks, ERA bricks, bore-evacuator gun, mantlet, thermal sight, cupola + MG, bustle stowage, and whip antennas using Poly Haven CC0 `rusty_metal_02` PBR.
+- **Realistic Trees & Heightfield Mountain Ridges (`js/fx/vis2026.js`, `js/theaters/ridge.js`, `js/theaters/extras.js`, `js/atmosphere.js`):** Replaced cone pines with multi-branch real pine-bark + alpha-tested needle-card pines (3 variants); replaced flat triangle/cone mountains with multi-octave FBM heightfield ridges and atmospheric distance haze.
+- **Natural Aerial Drone-View Ground (`js/fx/vis2026.js`):** Replaced uniform orange-brown terrain tint with Poly Haven CC0 `leafy_grass` blended across lush meadow green, dry olive grass, and dark wet trench mud.
+
+## v12.0.92 — OPEN FIELD 2026 (2026-12-30)
+- **Open-World Field Primary:** Made downtown Dead Exchange city layers opt-in (`?finrow=1`, `?wetstreets=1`, `?deadfire=1`, `?deadx=1`) without deleting them, restoring the open-world outdoor field as default.
+- **CC0 1K Poly Haven PBR & HDRI (`js/fx/vis2026.js`, kill switch `?vis2026=0`):** Added real 1K CC0 PBR texture sets (grass/rock terrain, mud, concrete, rusted metal) and real 1K outdoor sky HDRI decoded via pure-JS RGBE loader into PMREM IBL.
+- **2026 Post-FX (`js/postfx.js`):** Added AgX-inspired outdoor filmic tone curve, CAS-lite micro-sharpen, and WebGL2 DepthTexture SSAO pipeline with automatic GPU fallback.
+- **Frontline Field Showcase Patch & Drone View LOD:** Added 1,400 altitude-culled 3D grass tufts (auto-hidden above `cam.y >= 44` for clean Bird's-Eye/Drone zoom-out), Bull forward camo outpost, curved sandbag bunkers, concrete dragon's-teeth, boulders, pines, smoking wreck, contact AO decals, Martin-style pixel budget cap, and `V` showcase camera toggle.
+## v12.0.92-sfx — REAL SFX: recorded battlefield sound + 3D positional audio (?realsfx=0) (2026-12-30, AI build; PC-first)
+- New js/fx/real-sfx.js + assets/audio (78 CC0/original MP3s, ~1.2 MB, lazy-loaded). Recorded gunfire per class (pistol, rifle/AR, LMG, heavy MG, sniper, shotgun, suppressed), tank cannon, shell impacts, explosions, grenade, rocket, mortar launch + incoming whistle, ricochets, impacts by surface, casings, reloads, near-miss crack/whiz, distant booms, open-field ambience (wind, grass, birds, distant artillery), radio squelch.
+- 3D PannerNode (HRTF headphones / equalpower speakers or LOW), listener synced to camera, distance low-pass + speed-of-sound delay + distant boom layer, round-robin + pitch/gain variation, field reflections + short slap-back, voice cap with priority, compressor + limiter.
+- Old synthesized sounds remain the fallback and the ?realsfx=0 behaviour. See docs/SOUND-2026.md and assets/audio/ATTRIBUTIONS.md.
+- Branch build: must be merged with the visual overhaul branch and renumbered.
+
+## v12.0.91 — DEAD EXCHANGE FIRE: Roaring Street Fires, Pooled Lights, Smoke & Embers (?deadfire=0) (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 4 (`js/fx/dead-exchange-fire.js`, `tests/deadfire-harness.js`):
+  - **Roaring street fires**: multi-layered additive turbulent flame tongues + warm ground glow pools attached to the 5 burning vehicle wrecks from `LUNCBattle.finrow.getFireAnchors()`, triggering the Dead Exchange bloom pass and casting blazing orange spill across the wet asphalt.
+  - **Constant-count pooled real PointLights**: created once at init per quality tier (ULTRA 4, HIGH 3, MEDIUM 2, LOW 0) so WebGL shaders never recompile; dynamically bound to the nearest fire anchors with organic multi-frequency flicker.
+  - **Dark-on-top / orange-underneath smoke plumes & rising embers**: preallocated 42-puff oily smoke pool drifting with cross-canyon wind + 120 glowing additive ember sparks on HIGH.
+  - **Kill switch**: `?deadfire=0` disables cleanly; 0 dynamic lights on LOW/mobile.
+
+## v12.0.90 — DEAD EXCHANGE STREET: Ruined Financial-District Sector (?finrow=0) (2026-12-30, AI build; PC-first)
+- Dead Exchange Slice 3 (`js/fx/dead-exchange-street.js`, `tests/finrow-harness.js`):
+  - **Urban canyon skyline**: 29 damaged financial-district skyscrapers flanking the wet boulevard (`|z| >= 7.6`, `x = -56..+56`), plus an iconic stepped Art Deco **LUNC Exchange Spire** rising on the misty `+X` canyon horizon.
+  - **Procedural PBR architectural facades**: 512×512 sRGB albedo, roughness, and bump maps across weathered limestone, scorched brick, and shattered curtain-wall glass towers with warm interior office lights, blown-out blackened windows, soot plumes, and exposed rusted rebar girders.
+  - **Live-price neon & warning billboards**: dynamic **LUNC Dead Exchange** LED ticker reading real market/engine prices with explicit truthful **DataTruth** badges (`LIVE` / `SIMULATED` / `UNAVAILABLE`, never fabricated), **Exchange Plaza** marquee canopy, **Liquidation Zone • Keep Out • Bear Alert** hazard billboard, and **Bulls Reserve** boards.
+  - **Street-level clutter & fire anchors**: concrete sidewalk curbs, 8 burned-out vehicle wrecks (exposing 5 world-space fire anchors via `LUNCBattle.finrow.getFireAnchors()` for Slice 4), 16 concrete Jersey barricades, 14 streetlights/traffic signals, wind-swaying tattered banners, and concrete rubble piles.
+  - **Kill switch**: `?finrow=0` disables cleanly; scaled for HIGH/ULTRA, MEDIUM, and LOW (390×844 0 errors).
+
+## v12.0.89 — NPC2 Camo Palette Fix & Opt-In Gate (2026-12-30, AI build; PC-first)
+- Visual review of v12.0.88 close-ups caught two issues: linear-hex material washout (pale gray mannequins) and primitive-box silhouettes reading less human at 6 m than the existing sculpted CC0 rigged soldier.
+- **No-regression default**: gated primitive `npc2body` behind opt-in `?npc2=1` (default OFF) so the sculpted rigged CC0 soldier stays default until the rigged CC0 character upgrade (Quaternius / Modular Men + faction PBR camo + attached helmet/pack) beats it in a 6 m close-up.
+- **sRGB PBR & detail fix** when `?npc2=1` is enabled: converted all `MeshStandardMaterial` colors with `convertSRGBToLinear()`, capped `envMapIntensity` (0.32–0.46), added 256×256 sRGB woodland-olive Bull camo and desert-tan/crimson Bear camo textures, dark plate carriers with MOLLE webbing & shoulder straps, FAST helmet rim/side-rails/chinstrap, and kept head/limbs in core LOD.
+
+## v12.0.88 — NPC2: realistic human soldiers & procedural animation (npc2body + npc2anim) (2026-12-30, AI build; PC-first)
+- NPC Upgrade Slice following `/workspace/lunc-research/npc-deep-dive.md` (`js/fx/npc2.js`, `js/units.js`, `js/animations.js`, `js/v11-units.js`):
+  - **`npc2body`**: replaced blocky floating-limb infantry with a realistic 1.82 m hierarchical skeleton (connected hips → thighs/knees/shins/boots + spine → torso/plate carrier/pouches/webbing/neck/head/jaw/goggles/helmet-or-cap/arms/gloved hands + detailed tactical assault rifle). Procedural PBR woven fabric & matte tactical gear materials; distinct Bull (dark charcoal-olive + emerald IFF) vs Bear (dark urban-ash + crimson IFF) uniforms; per-unit height, build, 4 skin tones, FAST helmet vs patrol cap, and rucksack/comms antenna variation.
+  - **`npc2anim`**: foot-speed-matched walk & run cycles (no sliding feet), hip bob, lateral weight shift, pelvis/torso counter-rotation, tactical crouch/suppression, shouldered aim + crisp recoil kickback, magazine-swap reload, directional hit stagger, idle breathing + look-around fidgets, head threat tracking, officer point/wave orders, and distance animation culling (> 68 m).
+  - **PC-first hybrid rig budget**: up to 96 detailed rigs on HIGH, 128 on ULTRA, 48 on MEDIUM, 16 on LOW with 4 m hysteresis.
+  - Master kill switch `?npc2=0` (sub-flags `?npc2body=0`, `?npc2anim=0`). New `tests/npc2-harness.js`; close-up before/after saved at `/workspace/lunc-reports/2026-12-30-deadx-4-npc2.png`.
+- Build hours logged today (2026-12-30, cycle 4): 0.21 h (today cumulative: 0.94 h).
+
 ## v12.0.87 — WET STREETS: Dead Exchange Slice 2 wet reflective asphalt (2026-12-30, AI build; PC-first)
 - Dead Exchange Slice 2 (`js/fx/wet-streets.js`, `js/fx/roads.js`, `js/battle-engine.js`):
   - Added a 7.6 m wide wet asphalt boulevard (`deadx-wet-avenue`) along the central front with double yellow center lines, edge lines, and crosswalks conformed to terrain height with `polygonOffset` (zero z-fighting).

@@ -104,7 +104,67 @@
     // pines + boulders (instanced)
     var nT = { LOW: 50, MEDIUM: 110, HIGH: 160, ULTRA: 190 }[tier()] || 110; if (E().mobile) nT = 50;
     var nR = lo ? 24 : 70, dummy = new THREE.Object3D();
-    var pine = new THREE.InstancedMesh(new THREE.ConeGeometry(1.1, 4.2, lo ? 5 : 7), new THREE.MeshStandardMaterial({ color: col(0x2c4429), roughness: 0.9 }), nT);
+    // v12.0.93: realistic layered needle-card pine crowns (replaces cartoon ConeGeometry)
+    var boughTex = (function () {
+      var cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
+      var gx = cv.getContext("2d"); gx.clearRect(0, 0, 256, 256);
+      for (var bi = 0; bi < 14; bi++) {
+        var ang = (bi / 14) * Math.PI * 2 + (bi % 2) * 0.14;
+        var len = 72 + ((bi * 37) % 44);
+        gx.save(); gx.translate(128, 128); gx.rotate(ang);
+        gx.strokeStyle = "#362718"; gx.lineWidth = 4;
+        gx.beginPath(); gx.moveTo(0, 0); gx.lineTo(len * 0.85, 0); gx.stroke();
+        for (var ni = 8; ni < len; ni += 5) {
+          var spread = (1 - ni / len) * 26 + 8;
+          gx.strokeStyle = (ni % 10 === 0) ? "#1f351a" : "#2d4a24";
+          gx.lineWidth = 2.6;
+          gx.beginPath(); gx.moveTo(ni, 0); gx.lineTo(ni + 7, -spread);
+          gx.moveTo(ni, 0); gx.lineTo(ni + 7, spread); gx.stroke();
+        }
+        gx.restore();
+      }
+      var tx = new THREE.CanvasTexture(cv);
+      if (THREE.sRGBEncoding != null) tx.encoding = THREE.sRGBEncoding;
+      return tx;
+    })();
+    var crownGeo = (function () {
+      var parts = [];
+      for (var lv = 0; lv < 5; lv++) {
+        var rad = 2.35 - lv * 0.36;
+        var y = -1.6 + lv * 0.82;
+        var pl = new THREE.PlaneGeometry(rad * 2, rad * 2);
+        pl.rotateX(-Math.PI / 2 + (lv % 2 === 0 ? 0.18 : -0.15));
+        pl.rotateY(lv * 1.15);
+        pl.translate(0, y, 0);
+        parts.push(pl);
+      }
+      // Vertical cross-cards for full silhouette from ground level
+      for (var vc = 0; vc < 2; vc++) {
+        var vp = new THREE.PlaneGeometry(3.2, 4.2);
+        vp.rotateY(vc * Math.PI * 0.5 + 0.35);
+        vp.translate(0, 0.1, 0);
+        parts.push(vp);
+      }
+      var posLen = 0, uvLen = 0, idxLen = 0;
+      parts.forEach(function (g) { posLen += g.attributes.position.array.length; uvLen += g.attributes.uv.array.length; idxLen += g.index.array.length; });
+      var pArr = new Float32Array(posLen), uArr = new Float32Array(uvLen), nArr = new Float32Array(posLen), iArr = new Uint16Array(idxLen);
+      var po = 0, uo = 0, io = 0, vo = 0;
+      parts.forEach(function (g) {
+        pArr.set(g.attributes.position.array, po); nArr.set(g.attributes.normal.array, po);
+        uArr.set(g.attributes.uv.array, uo);
+        var idx = g.index.array;
+        for (var k = 0; k < idx.length; k++) iArr[io + k] = idx[k] + vo;
+        vo += g.attributes.position.count; po += g.attributes.position.array.length; uo += g.attributes.uv.array.length; io += idx.length;
+        g.dispose();
+      });
+      var out = new THREE.BufferGeometry();
+      out.setAttribute("position", new THREE.BufferAttribute(pArr, 3));
+      out.setAttribute("normal", new THREE.BufferAttribute(nArr, 3));
+      out.setAttribute("uv", new THREE.BufferAttribute(uArr, 2));
+      out.setIndex(new THREE.BufferAttribute(iArr, 1));
+      return out;
+    })();
+    var pine = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ map: boughTex, alphaTest: 0.32, side: THREE.DoubleSide, roughness: 0.92, envMapIntensity: 0.32 }), nT);
     var trunkM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.2, 1.2, 5), new THREE.MeshStandardMaterial({ color: col(0x4a3826), roughness: 0.95 }), nT);
     var k = 0, tries = 0;
     while (k < nT && tries++ < nT * 30) {

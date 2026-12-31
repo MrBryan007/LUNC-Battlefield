@@ -150,7 +150,7 @@
     // v9.2: ACES retained but exposure restrained for MeshStandard PBR readability
     if ('toneMapping' in renderer && THREE.ACESFilmicToneMapping != null) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      const deadxMode = new URLSearchParams(location.search).get('deadx') !== '0';
+      const deadxMode = new URLSearchParams(location.search).get('deadx') === '1' || new URLSearchParams(location.search).get('finrow') === '1';
       renderer.toneMappingExposure = deadxMode ? (mobileGfx ? 0.80 : 0.84) : 1.0; // v12.0.85: Dead Exchange moody exposure
     }
     document.body.insertBefore(renderer.domElement, document.body.firstChild);
@@ -178,7 +178,7 @@
     addEventListener('keyup', e => keys[e.code] = false);
 
     // v9.2 lighting foundation — sun / hemi / fill / rim / faction accents (quality-scaled)
-    const deadxRig = new URLSearchParams(location.search).get('deadx') !== '0';
+    const deadxRig = new URLSearchParams(location.search).get('deadx') === '1' || new URLSearchParams(location.search).get('finrow') === '1';
     const hemi = new THREE.HemisphereLight(deadxRig ? 0x627890 : 0xb4cbe6, deadxRig ? 0x131a21 : 0x3a3222, deadxRig ? 0.36 : 0.52);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(deadxRig ? 0xc8d9ea : 0xffdcae, deadxRig ? 2.15 : 2.3);
@@ -2154,6 +2154,8 @@
       const freezeSim = !!(stallMod && stallMod.flags && stallMod.flags.freeze) || engineState.paused;
       if (atmosphereApi) atmosphereApi.update(dt, performance.now() * 0.001, camera);
       if (window.LUNCBattle && LUNCBattle.wetStreets) LUNCBattle.wetStreets.tick(dt);
+      if (window.LUNCBattle && LUNCBattle.finrow) LUNCBattle.finrow.tick(dt);
+      if (window.LUNCBattle && LUNCBattle.deadfire) LUNCBattle.deadfire.tick(dt);
       if (window.LUNCBattle && LUNCBattle.commander && LUNCBattle.commander.tick) {
         try { LUNCBattle.commander.tick(engineState.paused ? 0 : dt, wallDtSec); } catch (e) { if (!animate._cmdErr) { animate._cmdErr = 1; console.warn('[commander]', e); } }
       }
