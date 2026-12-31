@@ -326,3 +326,7 @@ Start after the current field graphics and realistic sound overhauls are integra
 - Use **LIVE**, **CALCULATED**, **ESTIMATED**, **SIMULATED** or **UNAVAILABLE** consistently with `js/config.js`. Never present simulated activity as a real market or blockchain event. If a feed is unavailable, show UNAVAILABLE.
 - Moon Shot keeps its label that it is game FX and not a chain burn. The inert missile test remains SIMULATED.
 - Preserve the v9.4.11 jet state machine and the v9.4.9 armor kit as fallbacks. Disabling an arsenal flag restores the previous appearance and behavior.
+
+## Bryan's rules added Dec 30, 5:51 PM
+- Variants for everything: every vehicle and character type ships with several variants (trim, camo, wear, damage, gear) and per-instance randomization.
+- Full soldier loadout: each soldier visibly carries a primary weapon, a sidearm, an optional third weapon (launcher, shotgun or DMR by role), grenades on the vest, a plate-carrier vest, a ballistic helmet, pouches and a pack, at AAA (Call of Duty-level) detail with an original Bull/Bear look. Use role-based loadouts (rifleman, gunner, AT, marksman, medic, engineer, officer).
