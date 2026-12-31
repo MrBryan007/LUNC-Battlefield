@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.96',
-    codename: 'GROUND BLEND',
+    version: 'v12.0.97',
+    codename: 'AIR & CAMP',
     date: '2026-12-31'
   });
 
