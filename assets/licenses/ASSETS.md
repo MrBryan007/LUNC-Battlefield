@@ -67,3 +67,6 @@ All files below are **CC0 1.0 Universal (Public Domain)** from [Poly Haven](http
 ## Audio (v12.0.92-sfx REAL SFX)
 
 assets/audio/*.mp3: CC0 recordings (OpenGameArt: Free Firearm Sound Library, Thimras, Joth, EZduzziteh, NenadSimic, pauliuw, qubodup, BMacZero, bart, Luke.RUSTLTD, isaiah658, AntumDeluge; plinkfx) plus original synthesis. Per-file source, author and license: assets/audio/ATTRIBUTIONS.md.
+
+### v12.0.94 — FIELD KIT (2026-12-31)
+No new files. `js/fx/kit-camo.js` recolors the existing `assets/models/vis2026/soldier_rigged.glb` diffuse texture in the browser at load time (procedural faction camo and insignia). The source model's license is listed above.

@@ -35,3 +35,10 @@
 - The close-up ground is a flat pale khaki. Apply the PBR grass, mud and dirt blend and grass tufts there too.
 - Distant crowd units, helicopters, tents and smoke spheres are still low-poly. Swap them for CC0 GLBs with Draco or meshopt compression.
 - Start the `?three=170` migration (CSM shadows, TAA, GTAO, AgX).
+
+## 2026-12-31 — v12.0.94 FIELD KIT (`?kitcamo=0`, branch `ai/2026-12-31-1`)
+Fix-list status (from the v12.0.93 review):
+- [x] **Rigged LOD0 soldiers orange/bronze**: fixed. `js/fx/kit-camo.js` repaints the rigged soldier atlas at load time: tan armor plates become faction camo (Bull woodland olive/green/brown/black; Bear ash-grey urban), olive fabric becomes the faction fabric tone, and the red stripes become a faction insignia color (Bull emerald, Bear crimson). Chips, straps and metal keep the original texel value. There are 2 wear variants per faction (clean / field-dusty), giving 4 textures and 8 materials in total. `?kitcamo=0` restores the v12.0.93 tint.
+- [~] **Close-up ground flat pale khaki**: re-checked on the merged build (v12.0.93 + today). At the 6 m close-up the ground now renders the leafy_grass PBR with olive/mud vertex tint, so no change was made. From full zoom-out, the ground skirt outside the playfield still reads pale cream (queued).
+- [ ] Distant crowd units / helicopters / tents / smoke spheres still low-poly (queued).
+- [ ] `?three=170` migration (queued; deep-dive slice 2).
