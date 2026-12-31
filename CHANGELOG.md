@@ -1,9 +1,15 @@
 # Changelog
 
+## v12.0.96 — GROUND BLEND: multi-layer PBR grass/mud/rock splat + close-up tufts & clods (?groundblend=0) (2026-12-31, AI build; PC-first)
+- **Multi-layer PBR terrain splat (`js/fx/ground-blend.js`, kill switch `?groundblend=0`):** Non-destructive `onBeforeCompile` shader patch on `terrain.ground` blending CC0 Poly Haven `brown_mud_02` (churned no-man's-land, trenches, low bowls) and `aerial_grass_rock` (organic mid-field & high-ground patches) with camera-distance-faded close-up micro-detail (< 42 m, zero drone-view moiré) and subtle damp-mud roughness contrast.
+- **Close-up 3D frontline scatter:** Adds 2,200 instanced multi-variant 3D grass/weed tufts (900 MEDIUM, 0 LOW/mobile) clustered around the frontline & mud edges, plus 420 instanced 3D mud clods & weathered field stones (180 MEDIUM, 0 LOW/mobile), all altitude-culled above `y = 42 m` so drone view stays clean and fast.
+- **Tests:** `node --check` (0 errors), `p0-hardening`, `progression-persist`, `stabilization-smoke` all PASS; headless loads at `1920x1080` HIGH, `1280x800@2x` HIGH, MEDIUM, LOW, `?groundblend=0` kill switch, and `390x844` iPhone all 0 page errors. Matched before/after composites in `docs/v12096-shots/`.
+
 ## v12.0.95 — DRONE HAZE: altitude-aware aerial perspective + far-ground harmonize (?dronehaze=0) (2026-12-31, AI build; PC-first)
 - **Altitude-aware aerial perspective (`js/fx/drone-haze.js`, kill switch `?dronehaze=0`):** From full zoom-out (Commander / drone altitude, `y` 30–90 m), pushes fog near/far out (up to 1.8× near / 2.4× far, reduced under heavy weather fog) and shifts fog toward a cool blue-grey aerial haze via `scene.onBeforeRender`/`onAfterRender` save/restore so ground-level lighting, weather, and theater fog stay untouched.
 - **Far-ground harmonize:** Lowers `envMapIntensity` on `ground-skirt` (0.30) and `ridge-terrain` (0.45) to match the field terrain and applies the CC0 `leafy_grass` albedo with natural olive tint to the outer skirt, fixing the pale cream wash-out from drone altitude.
 - **Tests:** `node --check` (0 errors), `p0-hardening`, `progression-persist`, `stabilization-smoke` all PASS; headless loads at `1920x1080` HIGH, `1280x800@2x` HIGH, MEDIUM, LOW, `?dronehaze=0` kill switch, and `390x844` iPhone all 0 page errors. Matched before/after composites in `docs/v12095-shots/`.
+- **Build hours (2026-12-31 running total):** 1.11 h logged vs 2–4 h daily target (`build-hours.html`).
 
 ## v12.0.94 — FIELD KIT: Bull & Bear camo for the rigged soldiers (?kitcamo=0) + Dec 30 field/sound integration (2026-12-31, AI build; PC-first)
 - **First deploy of the Dec 30 work to main.** This release ships v12.0.88–v12.0.93 and the Dec 30 sound branch together:
