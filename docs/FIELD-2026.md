@@ -29,3 +29,9 @@
 1. **Slice 2 (`?three=170`):** Three.js r170+ ESM migration (native `AgXToneMapping`, `SRGBColorSpace`, real WebGL2 `GTAOPass`/`N8AO`, modern `GLTFLoader`+Draco/KTX2).
 2. **Slice 3 (`?rig=0`):** Rigged CC0 Quaternius/Blender soldiers & multi-part armored vehicles with shared locomotion animations.
 3. **Slice 4 (`?droneview`):** Polished Bird's-Eye Drone camera & optional tactical drone-feed HUD overlay.
+
+## Fix list from the v12.0.93 review (Dec 30, 6:45 PM)
+- The rigged LOD0 soldiers render orange/bronze (the stock Soldier.glb material). Retexture them with Bull and Bear PBR camo uniforms, kit colors and faction insignia before anything else. They must match the crowd at a distance.
+- The close-up ground is a flat pale khaki. Apply the PBR grass, mud and dirt blend and grass tufts there too.
+- Distant crowd units, helicopters, tents and smoke spheres are still low-poly. Swap them for CC0 GLBs with Draco or meshopt compression.
+- Start the `?three=170` migration (CSM shadows, TAA, GTAO, AgX).
