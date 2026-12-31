@@ -48,8 +48,8 @@
     var group = new THREE.Group();
     group.name = 'atmosphere-v10';
 
-    var deadx = true;
-    try { deadx = new URLSearchParams(global.location.search).get('deadx') !== '0'; } catch (_) {}
+    var deadx = false;
+    try { var _q = new URLSearchParams(global.location.search); deadx = _q.get('deadx') === '1' || _q.get('finrow') === '1'; } catch (_) {}
     var palette = deadx ? {
       zenith: new THREE.Color(0x111922),
       horizon: new THREE.Color(0xaab9c7),

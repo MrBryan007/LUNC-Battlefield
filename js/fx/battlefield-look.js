@@ -154,7 +154,7 @@
 
     // Keep atmosphere tint mild — skip olive lerp when Dead Exchange grade is active
     try {
-      var dxOn = new URLSearchParams(global.location.search).get('deadx') !== '0';
+      var dxOn = new URLSearchParams(global.location.search).get('deadx') === '1' || new URLSearchParams(global.location.search).get('finrow') === '1';
       if (!dxOn && scene.fog && scene.fog.color) {
         scene.fog.color.lerp(new THREE.Color(0x2a2e24), 0.15);
       }

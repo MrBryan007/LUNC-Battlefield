@@ -44,3 +44,15 @@ Missing or failed loads → procedural fallback. Never black-screen. Never remov
 | Three.js r128 + OrbitControls/GLTFLoader (CDN, unchanged) | three.js authors | MIT |
 
 No textures, models, or audio files were added to the repo.
+
+## Third-Party CC0 Assets Added in v12.0.92 (Poly Haven — CC0 1.0 Public Domain)
+
+All files below are **CC0 1.0 Universal (Public Domain)** from [Poly Haven](https://polyhaven.com/license): commercial use and modification allowed with zero restrictions. Procedural fallbacks remain active if any file fails to load.
+
+| Path | Source Asset | License |
+| --- | --- | --- |
+| `assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr` | Poly Haven — Kloofendal 48d Partly Cloudy (Pure Sky) | CC0 1.0 Public Domain (https://polyhaven.com/license) |
+| `assets/textures/pbr/aerial_grass_rock_{diff,nor_gl,arm}_1k.jpg` | Poly Haven — Aerial Grass Rock (1K) | CC0 1.0 Public Domain |
+| `assets/textures/pbr/brown_mud_02_{diff,nor_gl,arm}_1k.jpg` | Poly Haven — Brown Mud 02 (1K) | CC0 1.0 Public Domain |
+| `assets/textures/pbr/concrete_wall_008_{diff,nor_gl,arm}_1k.jpg` | Poly Haven — Concrete Wall 008 (1K) | CC0 1.0 Public Domain |
+| `assets/textures/pbr/rusty_metal_02_{diff,nor_gl,arm}_1k.jpg` | Poly Haven — Rusty Metal 02 (1K) | CC0 1.0 Public Domain |

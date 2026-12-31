@@ -1,5 +1,11 @@
 # Changelog
 
+## v12.0.92 — OPEN FIELD 2026 (2026-12-30)
+- **Open-World Field Primary:** Made downtown Dead Exchange city layers opt-in (`?finrow=1`, `?wetstreets=1`, `?deadfire=1`, `?deadx=1`) without deleting them, restoring the open-world outdoor field as default.
+- **CC0 1K Poly Haven PBR & HDRI (`js/fx/vis2026.js`, kill switch `?vis2026=0`):** Added real 1K CC0 PBR texture sets (grass/rock terrain, mud, concrete, rusted metal) and real 1K outdoor sky HDRI decoded via pure-JS RGBE loader into PMREM IBL.
+- **2026 Post-FX (`js/postfx.js`):** Added AgX-inspired outdoor filmic tone curve, CAS-lite micro-sharpen, and WebGL2 DepthTexture SSAO pipeline with automatic GPU fallback.
+- **Frontline Field Showcase Patch & Drone View LOD:** Added 1,400 altitude-culled 3D grass tufts (auto-hidden above `cam.y >= 44` for clean Bird's-Eye/Drone zoom-out), Bull forward camo outpost, curved sandbag bunkers, concrete dragon's-teeth, boulders, pines, smoking wreck, contact AO decals, Martin-style pixel budget cap, and `V` showcase camera toggle.
+
 ## v12.0.91 — DEAD EXCHANGE FIRE: Roaring Street Fires, Pooled Lights, Smoke & Embers (?deadfire=0) (2026-12-30, AI build; PC-first)
 - Dead Exchange Slice 4 (`js/fx/dead-exchange-fire.js`, `tests/deadfire-harness.js`):
   - **Roaring street fires**: multi-layered additive turbulent flame tongues + warm ground glow pools attached to the 5 burning vehicle wrecks from `LUNCBattle.finrow.getFireAnchors()`, triggering the Dead Exchange bloom pass and casting blazing orange spill across the wet asphalt.

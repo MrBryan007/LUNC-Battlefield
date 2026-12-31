@@ -1,13 +1,13 @@
-/* LUNC Battlefield v10 — lightweight post-processing for Three r128 (original code)
+/* LUNC Battlefield v12.0.92 — 2026 Post-Processing Pipeline (Three r128 WebGL2)
  *
- * Scene → (MSAA or plain) HDR-ish target → dual-filter bloom mip chain →
- * one composite pass: bloom add, linear→sRGB, vignette, colour grade, FXAA-lite, dither.
+ * Scene -> HDR half-float target (+ WebGL2 DepthTexture when ?vis2026 active) ->
+ * dual-Kawase bloom mip chain -> one composite pass:
+ *   - 10-tap golden-angle Screen-Space Ambient Occlusion (SSAO) from linearized depth
+ *   - FXAA + bloom + AgX-inspired highlight-preserving outdoor filmic tone curve
+ *   - subtle contrast-adaptive micro-sharpen (CAS-lite) + dither
  *
- * Scene materials keep ACES tone mapping (no program recompiles when toggled). Hot FX use
- * toneMapped:false + additive blending, so they exceed 1.0 in a half-float target and bloom.
- *
- * Tiers come from quality presets: postFxHooks { bloom, aa, levels, strength }.
- * LOW = off (direct render, identical to v9). Disable anytime with ?postfx=0.
+ * Kill switches: ?postfx=0 disables post-FX; ?vis2026=0 restores v10/v12.0.91 post-FX.
+ * LOW tier = off (direct render). Auto-falls back on any GPU quirk.
  */
 (function (global) {
   'use strict';
@@ -18,7 +18,6 @@
     'void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'
   ].join('\n');
 
-  // Soft-knee bright pass + 4-tap box downsample
   var PREFILTER = [
     'uniform sampler2D tMap; uniform vec2 texel; uniform float threshold; uniform float knee;',
     'varying vec2 vUv;',
@@ -34,7 +33,6 @@
     '  gl_FragColor = vec4(min(col, vec3(16.0)), 1.0); }'
   ].join('\n');
 
-  // Dual-Kawase downsample
   var DOWN = [
     'uniform sampler2D tMap; uniform vec2 texel; varying vec2 vUv;',
     'void main(){',
@@ -46,7 +44,6 @@
     '  gl_FragColor = vec4(s / 8.0, 1.0); }'
   ].join('\n');
 
-  // Dual-Kawase upsample (tent) + add the finer level
   var UP = [
     'uniform sampler2D tMap; uniform sampler2D tAdd; uniform vec2 texel; uniform float radius; varying vec2 vUv;',
     'void main(){',
@@ -63,20 +60,54 @@
   ].join('\n');
 
   var COMPOSITE = [
-    'uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 texel;',
+    'uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tDepth; uniform vec2 texel;',
     'uniform float bloomStrength; uniform float useBloom; uniform float useFxaa;',
+    'uniform float useSsao; uniform float aoStrength; uniform float camNear; uniform float camFar;',
+    'uniform float vis2026; uniform float sharpenAmt;',
     'uniform float vignette; uniform float saturation; uniform float contrast; uniform float time;',
     'uniform vec3 lift; uniform vec3 gain; uniform float flash; uniform float deadExchange; uniform float grain;',
+    'varying vec2 vUv;',
     'vec3 filmicDeadX(vec3 x){',
     '  x = max(x, vec3(0.0));',
     '  vec3 num = x * (2.51 * x + 0.03);',
     '  vec3 den = x * (2.43 * x + 0.59) + 0.14;',
     '  return clamp(num / max(den, vec3(1e-4)), 0.0, 1.0); }',
-    'varying vec2 vUv;',
+    'vec3 agxOutdoor(vec3 x){',
+    '  x = max(x, vec3(0.0));',
+    '  float l = dot(x, vec3(0.2126, 0.7152, 0.0722));',
+    '  float hi = smoothstep(0.68, 2.2, l);',
+    '  x = mix(x, vec3(l), hi * 0.26);',
+    '  vec3 a = x * (2.32 * x + 0.045);',
+    '  vec3 b = x * (2.26 * x + 0.54) + 0.12;',
+    '  return clamp(a / max(b, vec3(1e-4)), 0.0, 1.0); }',
     'vec3 toSRGB(vec3 c){ c = max(c, vec3(0.0));',
     '  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0/2.4)) - 0.055, step(vec3(0.0031308), c)); }',
     'float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
     'vec3 fetch(vec2 uv){ return texture2D(tScene, uv).rgb; }',
+    'float linDepth(vec2 uv){',
+    '  float z = texture2D(tDepth, uv).r;',
+    '  float zn = z * 2.0 - 1.0;',
+    '  return (2.0 * camNear * camFar) / max(camFar + camNear - zn * (camFar - camNear), 1e-4); }',
+    'float computeSSAO(vec2 uv){',
+    '  float d0 = linDepth(uv);',
+    '  if (d0 >= camFar * 0.92) return 1.0;',
+    '  float radPx = clamp(24.0 / max(sqrt(d0), 1.5), 2.5, 13.0);',
+    '  float bias = max(0.06, d0 * 0.006);',
+    '  float maxRange = max(1.8, d0 * 0.11);',
+    '  float occ = 0.0;',
+    '  float ang = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283185;',
+    '  for (int i = 0; i < 10; i++) {',
+    '    float fi = float(i) + 0.5;',
+    '    float r = sqrt(fi / 10.0) * radPx;',
+    '    float a = ang + fi * 2.3999632;',
+    '    vec2 off = vec2(cos(a), sin(a)) * r * texel;',
+    '    float ds = linDepth(clamp(uv + off, vec2(0.001), vec2(0.999)));',
+    '    float diff = d0 - ds;',
+    '    float rangeW = 1.0 - smoothstep(maxRange * 0.35, maxRange, abs(diff));',
+    '    occ += smoothstep(bias, bias + maxRange * 0.35, diff) * rangeW;',
+    '  }',
+    '  float fade = 1.0 - smoothstep(95.0, 210.0, d0);',
+    '  return clamp(1.0 - (occ / 10.0) * aoStrength * fade, 0.44, 1.0); }',
     'vec3 fxaa(vec2 uv){',
     '  vec3 rgbM = fetch(uv);',
     '  vec3 rgbNW = fetch(uv + vec2(-1.0,-1.0) * texel); vec3 rgbNE = fetch(uv + vec2(1.0,-1.0) * texel);',
@@ -98,16 +129,31 @@
     'float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }',
     'void main(){',
     '  vec3 col = useFxaa > 0.5 ? fxaa(vUv) : fetch(vUv);',
+    '  if (sharpenAmt > 0.001) {',
+    '    vec3 n1 = fetch(vUv + vec2(texel.x, 0.0)); vec3 n2 = fetch(vUv - vec2(texel.x, 0.0));',
+    '    vec3 n3 = fetch(vUv + vec2(0.0, texel.y)); vec3 n4 = fetch(vUv - vec2(0.0, texel.y));',
+    '    vec3 blur = (n1 + n2 + n3 + n4) * 0.25;',
+    '    vec3 detail = clamp(col - blur, vec3(-0.18), vec3(0.18));',
+    '    col = max(col + detail * sharpenAmt, vec3(0.0));',
+    '  }',
+    '  float ao = useSsao > 0.5 ? computeSSAO(vUv) : 1.0;',
+    '  col *= mix(vec3(ao * ao * 0.96 + 0.04), vec3(ao), 0.72);',
     '  if (useBloom > 0.5) col += texture2D(tBloom, vUv).rgb * bloomStrength;',
     '  col += flash * vec3(1.0, 0.92, 0.75);',
-    // soft shoulder for HDR FX above 1 (scene itself is already ACES-mapped)
-    '  col = col / (1.0 + max(col - 1.0, 0.0) * 0.6);',
-    '  col = col * gain + lift * (1.0 - col);',
+    '  if (vis2026 > 0.5 && deadExchange < 0.001) {',
+    '    col = agxOutdoor(col * 0.96);',
+    '    col = col * vec3(1.03, 1.01, 0.98) + vec3(0.004, 0.008, 0.014) * (1.0 - col);',
+    '  } else {',
+    '    col = col / (1.0 + max(col - 1.0, 0.0) * 0.6);',
+    '    col = col * gain + lift * (1.0 - col);',
+    '  }',
     '  vec3 c = toSRGB(col);',
     '  float l = luma(c);',
-    '  c = mix(vec3(l), c, saturation);',
-    '  c = (c - 0.5) * contrast + 0.5;',
-    '  vec2 q = vUv - 0.5; float v = 1.0 - dot(q, q) * vignette;',
+    '  float satVal = (vis2026 > 0.5 && deadExchange < 0.001) ? 1.14 : saturation;',
+    '  float conVal = (vis2026 > 0.5 && deadExchange < 0.001) ? 1.14 : contrast;',
+    '  c = mix(vec3(l), c, satVal);',
+    '  c = (c - 0.5) * conVal + 0.5;',
+    '  vec2 q = vUv - 0.5; float v = 1.0 - dot(q, q) * (vis2026 > 0.5 && deadExchange < 0.001 ? 0.48 : vignette);',
     '  if (deadExchange > 0.001) {',
     '    float dx = clamp(deadExchange, 0.0, 1.0);',
     '    vec3 fcol = filmicDeadX(c * 0.96);',
@@ -128,7 +174,7 @@
     '    v = mix(v, v * (1.0 - smoothstep(0.22, 1.02, length((vUv - 0.5) * vec2(1.45, 1.15))) * 0.38), dx);',
     '  }',
     '  c *= clamp(v, 0.0, 1.0);',
-    '  float gr = (hash(gl_FragCoord.xy) - 0.5) * (deadExchange > 0.001 ? grain : (1.0 / 255.0));',
+    '  float gr = (hash(gl_FragCoord.xy) - 0.5) * (deadExchange > 0.001 ? grain : (vis2026 > 0.5 ? 0.006 : (1.0 / 255.0)));',
     '  c += gr;',
     '  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }'
   ].join('\n');
@@ -142,8 +188,14 @@
   var cfg = { bloom: false, aa: 'fxaa', levels: 4, strength: 0.65, threshold: 0.82, msaa: 0 };
   var hdrType = null;
   var disabled = false;
-  var deadExchangeOn = true;
-  try { deadExchangeOn = new URLSearchParams(location.search).get('deadx') !== '0'; } catch (_) {}
+  var deadExchangeOn = false;
+  var vis2026On = true;
+  try {
+    var _qs = new URLSearchParams(location.search);
+    deadExchangeOn = _qs.get('deadx') === '1' || _qs.get('finrow') === '1';
+    vis2026On = _qs.get('vis2026') !== '0';
+  } catch (_) {}
+  var ssaoReady = false;
   var lastError = null;
   var flashAmt = 0;
   var tmpSize = null;
@@ -173,26 +225,46 @@
     return hdrType;
   }
 
-  function makeRT(rw, rh, depth, samples) {
+  function canDepthTex() {
+    try {
+      if (!THREE.DepthTexture) return false;
+      return !!(renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture'));
+    } catch (_) { return false; }
+  }
+
+  function makeRT(rw, rh, depth, samples, wantDepthTex) {
     var opts = {
       minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat, type: pickType(),
       depthBuffer: !!depth, stencilBuffer: false
     };
     var rt;
-    if (samples && THREE.WebGLMultisampleRenderTarget && renderer.capabilities.isWebGL2) {
+    if (wantDepthTex && depth && canDepthTex()) {
+      rt = new THREE.WebGLRenderTarget(rw, rh, opts);
+      rt.depthTexture = new THREE.DepthTexture(rw, rh);
+      rt.depthTexture.type = THREE.UnsignedIntType;
+      rt.depthTexture.minFilter = THREE.NearestFilter;
+      rt.depthTexture.magFilter = THREE.NearestFilter;
+      ssaoReady = true;
+    } else if (samples && THREE.WebGLMultisampleRenderTarget && renderer.capabilities.isWebGL2) {
       rt = new THREE.WebGLMultisampleRenderTarget(rw, rh, opts);
       rt.samples = samples;
+      ssaoReady = false;
     } else {
       rt = new THREE.WebGLRenderTarget(rw, rh, opts);
+      ssaoReady = false;
     }
     rt.texture.generateMipmaps = false;
     return rt;
   }
 
   function disposeTargets() {
-    if (sceneRT) sceneRT.dispose();
+    if (sceneRT) {
+      if (sceneRT.depthTexture) { try { sceneRT.depthTexture.dispose(); } catch (_) {} }
+      sceneRT.dispose();
+    }
     sceneRT = null;
+    ssaoReady = false;
     mips.forEach(function (r) { r.dispose(); });
     upRTs.forEach(function (r) { r.dispose(); });
     mips = []; upRTs = [];
@@ -200,26 +272,40 @@
 
   function buildTargets() {
     disposeTargets();
-    sceneRT = makeRT(w, h, true, cfg.aa === 'msaa' ? (cfg.msaa || 4) : 0);
+    var wantSsao = vis2026On && cfg.aa === 'msaa' && canDepthTex();
+    sceneRT = makeRT(w, h, true, wantSsao ? 0 : (cfg.aa === 'msaa' ? (cfg.msaa || 4) : 0), wantSsao);
     if (!cfg.bloom) return;
     var mw = Math.max(1, w >> 1), mh = Math.max(1, h >> 1);
     for (var i = 0; i < cfg.levels; i++) {
-      mips.push(makeRT(mw, mh, false, 0));
-      if (i < cfg.levels - 1) upRTs.push(makeRT(mw, mh, false, 0));
+      mips.push(makeRT(mw, mh, false, 0, false));
+      if (i < cfg.levels - 1) upRTs.push(makeRT(mw, mh, false, 0, false));
       mw = Math.max(1, mw >> 1); mh = Math.max(1, mh >> 1);
     }
   }
 
   function verifyTarget() {
-    // If the half-float target is incomplete on this GPU, fall back to 8-bit once.
     try {
       var gl = renderer.getContext();
       renderer.setRenderTarget(sceneRT);
       var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
       renderer.setRenderTarget(null);
-      if (st !== gl.FRAMEBUFFER_COMPLETE && hdrType !== THREE.UnsignedByteType) {
-        hdrType = THREE.UnsignedByteType;
-        buildTargets();
+      if (st !== gl.FRAMEBUFFER_COMPLETE) {
+        if (ssaoReady) {
+          ssaoReady = false;
+          disposeTargets();
+          sceneRT = makeRT(w, h, true, 0, false);
+          if (cfg.bloom) {
+            var mw = Math.max(1, w >> 1), mh = Math.max(1, h >> 1);
+            for (var i = 0; i < cfg.levels; i++) {
+              mips.push(makeRT(mw, mh, false, 0, false));
+              if (i < cfg.levels - 1) upRTs.push(makeRT(mw, mh, false, 0, false));
+              mw = Math.max(1, mw >> 1); mh = Math.max(1, mh >> 1);
+            }
+          }
+        } else if (hdrType !== THREE.UnsignedByteType) {
+          hdrType = THREE.UnsignedByteType;
+          buildTargets();
+        }
       }
     } catch (e) { lastError = String(e && e.message || e); }
   }
@@ -251,8 +337,10 @@
     mats.down = shader(DOWN, { tMap: { value: null }, texel: { value: new THREE.Vector2() } });
     mats.up = shader(UP, { tMap: { value: null }, tAdd: { value: null }, texel: { value: new THREE.Vector2() }, radius: { value: 1.0 } });
     mats.comp = shader(COMPOSITE, {
-      tScene: { value: null }, tBloom: { value: null }, texel: { value: new THREE.Vector2() },
-      bloomStrength: { value: 0.65 }, useBloom: { value: 0 }, useFxaa: { value: 1 },
+      tScene: { value: null }, tBloom: { value: null }, tDepth: { value: null }, texel: { value: new THREE.Vector2() },
+      bloomStrength: { value: 0.52 }, useBloom: { value: 0 }, useFxaa: { value: 1 },
+      useSsao: { value: 0 }, aoStrength: { value: 1.08 }, camNear: { value: 0.3 }, camFar: { value: 500 },
+      vis2026: { value: vis2026On ? 1.0 : 0.0 }, sharpenAmt: { value: 0.24 },
       vignette: { value: 0.9 }, saturation: { value: 1.06 }, contrast: { value: 1.17 }, time: { value: 0 },
       lift: { value: new THREE.Vector3(0.004, 0.015, 0.026) }, gain: { value: new THREE.Vector3(1.05, 1.0, 0.93) },
       flash: { value: 0 },
@@ -275,8 +363,8 @@
       bloom: !!hooks.bloom,
       aa: hooks.aa || 'none',
       levels: hooks.levels || 4,
-      strength: hooks.strength != null ? hooks.strength : 0.65,
-      threshold: hooks.threshold != null ? hooks.threshold : 0.82,
+      strength: hooks.strength != null ? hooks.strength : 0.55,
+      threshold: hooks.threshold != null ? hooks.threshold : 0.85,
       msaa: hooks.msaa || 4
     };
     var rebuild = next.bloom !== cfg.bloom || next.aa !== cfg.aa || next.levels !== cfg.levels;
@@ -305,11 +393,10 @@
       renderer.setRenderTarget(sceneRT);
       renderer.render(scene, camera);
 
-      // post passes: no tone mapping on fullscreen shaders (they are toneMapped:false anyway)
       if (cfg.bloom && mips.length) {
         mats.pre.uniforms.tMap.value = sceneRT.texture;
         mats.pre.uniforms.texel.value.set(1 / w, 1 / h);
-        mats.pre.uniforms.threshold.value = deadExchangeOn ? Math.max(cfg.threshold, 0.96) : cfg.threshold;
+        mats.pre.uniforms.threshold.value = deadExchangeOn ? Math.max(cfg.threshold, 0.96) : (vis2026On ? Math.max(cfg.threshold, 0.92) : cfg.threshold);
         blit(mats.pre, mips[0]);
         for (var i = 1; i < mips.length; i++) {
           mats.down.uniforms.tMap.value = mips[i - 1].texture;
@@ -330,12 +417,19 @@
       }
       var cu = mats.comp.uniforms;
       cu.tScene.value = sceneRT.texture;
+      cu.tDepth.value = (ssaoReady && sceneRT.depthTexture) ? sceneRT.depthTexture : null;
       cu.texel.value.set(1 / w, 1 / h);
       cu.useBloom.value = (cfg.bloom && mips.length) ? 1 : 0;
-      cu.bloomStrength.value = deadExchangeOn ? (cfg.strength * 0.92) : cfg.strength;
+      cu.bloomStrength.value = deadExchangeOn ? (cfg.strength * 0.92) : (vis2026On ? (cfg.strength * 0.72) : cfg.strength);
       cu.deadExchange.value = deadExchangeOn ? 1.0 : 0.0;
+      cu.vis2026.value = vis2026On ? 1.0 : 0.0;
+      cu.useSsao.value = (vis2026On && ssaoReady && sceneRT.depthTexture) ? 1.0 : 0.0;
+      cu.aoStrength.value = 1.08;
+      cu.camNear.value = (camera && camera.near) ? camera.near : 0.3;
+      cu.camFar.value = (camera && camera.far) ? camera.far : 500;
+      cu.sharpenAmt.value = vis2026On ? 0.24 : 0.0;
       cu.grain.value = cfg.aa === 'msaa' ? 0.022 : 0.015;
-      cu.useFxaa.value = cfg.aa === 'fxaa' ? 1 : 0;
+      cu.useFxaa.value = (cfg.aa === 'fxaa' || (ssaoReady && cfg.aa === 'msaa')) ? 1 : 0;
       cu.time.value = ((performance.now() - t0) * 0.001) % 100;
       flashAmt *= 0.86;
       if (flashAmt < 0.002) flashAmt = 0;
@@ -352,20 +446,32 @@
     }
   }
 
-  /** Brief full-screen warm flash (big detonations / player strikes). */
-  function pulse(amount) { flashAmt = Math.min(0.18, flashAmt + (amount || 0.08)); }
-
-  function setDeadExchange(on) { deadExchangeOn = !!on; if (mats.comp && mats.comp.uniforms && mats.comp.uniforms.deadExchange) mats.comp.uniforms.deadExchange.value = deadExchangeOn ? 1.0 : 0.0; }
+  function pulse(amount) { flashAmt = Math.min(0.18, Math.max(flashAmt, amount || 0.14)); }
+  function setDeadExchange(on) { deadExchangeOn = !!on; }
   function getDeadExchange() { return deadExchangeOn; }
+  function setVis2026(on) {
+    var next = !!on;
+    if (next !== vis2026On) { vis2026On = next; w = h = 0; }
+  }
+  function getVis2026() { return vis2026On; }
 
   function getState() {
     return {
       active: active, bloom: cfg.bloom, aa: cfg.aa, levels: cfg.levels,
-      hdr: hdrType === (THREE && THREE.HalfFloatType), size: w + 'x' + h, disabled: disabled, error: lastError,
-      deadExchange: deadExchangeOn
+      hdr: hdrType === (THREE && THREE.HalfFloatType),
+      size: w + 'x' + h, disabled: disabled, error: lastError,
+      deadExchange: deadExchangeOn,
+      vis2026: vis2026On,
+      ssao: !!(vis2026On && ssaoReady)
     };
   }
 
-  var api = { init: init, render: render, pulse: pulse, isActive: function () { return active; }, getState: getState, configure: configureFromPreset, setDeadExchange: setDeadExchange, getDeadExchange: getDeadExchange };
+  var api = {
+    init: init, render: render, configure: configureFromPreset, configureFromPreset: configureFromPreset,
+    isActive: function () { return active; },
+    pulse: pulse, getState: getState,
+    setDeadExchange: setDeadExchange, getDeadExchange: getDeadExchange,
+    setVis2026: setVis2026, getVis2026: getVis2026
+  };
   LB.postfx = api;
-})(window);
+})(typeof window !== 'undefined' ? window : globalThis);
