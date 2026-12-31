@@ -43,7 +43,25 @@
     });
     // extra sector: northern ridge (low-poly mountains on the horizon)
     var ridgeM = new THREE.MeshStandardMaterial({ color: 0x5b6150, roughness: 1, flatShading: true });
-    for (var k = 0; k < (low() ? 6 : 14); k++) { var c = new THREE.Mesh(new THREE.ConeGeometry(rnd(20, 38), rnd(18, 42), 5), ridgeM); c.position.set(-250 + k * (500 / (low() ? 6 : 14)) + rnd(-10, 10), 6, -170 - rnd(0, 25)); root.add(c); }
+    (function buildNorthRange() {
+      var segX = low() ? 36 : 96, segZ = low() ? 6 : 14;
+      var rg = new THREE.PlaneGeometry(540, 88, segX, segZ); rg.rotateX(-Math.PI / 2);
+      var rp = rg.attributes.position, rc = new Float32Array(rp.count * 3);
+      var cF = new THREE.Color(0x2f402a), cR = new THREE.Color(0x50554c), cP = new THREE.Color(0x747b78), tmp = new THREE.Color();
+      for (var vi = 0; vi < rp.count; vi++) {
+        var rx = rp.getX(vi), rz = rp.getZ(vi);
+        var envZ = Math.max(0, 1 - Math.pow(rz / 42, 2));
+        var n = 0.45 + 0.30 * Math.sin(rx * 0.022 + 1.1) + 0.18 * Math.sin(rx * 0.057 - 0.7 + rz * 0.04) + 0.12 * Math.cos(rx * 0.11 + rz * 0.09);
+        var h = Math.max(0, envZ * (12 + 30 * Math.pow(Math.max(0, n), 1.35)));
+        rp.setY(vi, h - 2.0);
+        var ht = Math.min(1, h / 34);
+        tmp.copy(cF).lerp(cR, Math.min(1, ht * 1.4)).lerp(cP, Math.max(0, (ht - 0.62) * 2.2));
+        rc[vi * 3] = tmp.r; rc[vi * 3 + 1] = tmp.g; rc[vi * 3 + 2] = tmp.b;
+      }
+      rg.setAttribute("color", new THREE.BufferAttribute(rc, 3)); rg.computeVertexNormals();
+      var rm = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }));
+      rm.position.set(0, 0, -182); rm.name = "north-heightfield-range"; root.add(rm);
+    })();
     // lights for day/night
     e.scene.traverse(function (o) { if (o.isDirectionalLight && !sun) sun = o; if (o.isHemisphereLight && !hemi) hemi = o; });
     if (sun) base.sun = sun.intensity; if (hemi) base.hemi = hemi.intensity;

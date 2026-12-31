@@ -13,7 +13,7 @@
   'use strict';
   var LB = global.LUNCBattle = global.LUNCBattle || {};
   var qs; try { qs = new URLSearchParams(global.location.search); } catch (_) { qs = { get: function () { return null; } }; }
-  var enabled = qs.get('finrow') !== '0';
+  var enabled = qs.get('finrow') === '1';
 
   var THREE = null, root = null, built = false;
   var banners = [], tickerCanvases = [], trafficLights = [], fireAnchors = [];

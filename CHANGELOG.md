@@ -1,5 +1,17 @@
 # Changelog
 
+## v12.0.93 — REALISM MODELS (2026-12-30, branch `ai/2026-12-30-vis2`)
+- **Rigged Full-Kit LOD0 Soldiers (`js/fx/realism-models.js`, kill switch `?models2026=0`):** Replaced close/midground blocky soldiers (32 active on HIGH, 16 on MEDIUM; hidden at Drone altitude `y >= 48`) with real rigged `SkinnedMesh` human soldiers (`assets/models/vis2026/soldier_rigged.glb`) driven by `THREE.AnimationMixer` (`Idle`/`Walk`/`Run`) and fitted with full bone-attached tactical kit: primary rifle/DMR in right hand, holstered sidearm on right hip, fitted plate carrier + 3 mag pouches + 2 frag grenades + assault pack on `Spine2`, dual-tube NVG mount on helmet, and 4 role variants (Rifleman, Anti-Tank with slung AT-4, Marksman with scoped DMR, Combat Medic with trauma pack). Distant crowd stays on fast instanced meshes (`js/v11-units.js` skips `_realismModelReplaced` units cleanly).
+- **Detailed Multi-Part PBR Main Battle Tanks (`js/fx/realism-models.js`):** Replaced up to 24 nearest armor units (12 Bull M1A2/Leopard-style, 12 Bear T-90-style; 3 camo/wear/damage variants per faction) with sloped glacis, roadwheels/tracks, ERA bricks, bore-evacuator gun, mantlet, thermal sight, cupola + MG, bustle stowage, and whip antennas using Poly Haven CC0 `rusty_metal_02` PBR.
+- **Realistic Trees & Heightfield Mountain Ridges (`js/fx/vis2026.js`, `js/theaters/ridge.js`, `js/theaters/extras.js`, `js/atmosphere.js`):** Replaced cone pines with multi-branch real pine-bark + alpha-tested needle-card pines (3 variants); replaced flat triangle/cone mountains with multi-octave FBM heightfield ridges and atmospheric distance haze.
+- **Natural Aerial Drone-View Ground (`js/fx/vis2026.js`):** Replaced uniform orange-brown terrain tint with Poly Haven CC0 `leafy_grass` blended across lush meadow green, dry olive grass, and dark wet trench mud.
+
+## v12.0.92 — OPEN FIELD 2026 (2026-12-30)
+- **Open-World Field Primary:** Made downtown Dead Exchange city layers opt-in (`?finrow=1`, `?wetstreets=1`, `?deadfire=1`, `?deadx=1`) without deleting them, restoring the open-world outdoor field as default.
+- **CC0 1K Poly Haven PBR & HDRI (`js/fx/vis2026.js`, kill switch `?vis2026=0`):** Added real 1K CC0 PBR texture sets (grass/rock terrain, mud, concrete, rusted metal) and real 1K outdoor sky HDRI decoded via pure-JS RGBE loader into PMREM IBL.
+- **2026 Post-FX (`js/postfx.js`):** Added AgX-inspired outdoor filmic tone curve, CAS-lite micro-sharpen, and WebGL2 DepthTexture SSAO pipeline with automatic GPU fallback.
+- **Frontline Field Showcase Patch & Drone View LOD:** Added 1,400 altitude-culled 3D grass tufts (auto-hidden above `cam.y >= 44` for clean Bird's-Eye/Drone zoom-out), Bull forward camo outpost, curved sandbag bunkers, concrete dragon's-teeth, boulders, pines, smoking wreck, contact AO decals, Martin-style pixel budget cap, and `V` showcase camera toggle.
+
 ## v12.0.91 — DEAD EXCHANGE FIRE: Roaring Street Fires, Pooled Lights, Smoke & Embers (?deadfire=0) (2026-12-30, AI build; PC-first)
 - Dead Exchange Slice 4 (`js/fx/dead-exchange-fire.js`, `tests/deadfire-harness.js`):
   - **Roaring street fires**: multi-layered additive turbulent flame tongues + warm ground glow pools attached to the 5 burning vehicle wrecks from `LUNCBattle.finrow.getFireAnchors()`, triggering the Dead Exchange bloom pass and casting blazing orange spill across the wet asphalt.

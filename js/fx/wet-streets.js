@@ -10,7 +10,7 @@
   'use strict';
   var LB = global.LUNCBattle = global.LUNCBattle || {};
   var qs; try { qs = new URLSearchParams(global.location.search); } catch (_) { qs = { get: function () { return null; } }; }
-  var enabled = qs.get('wetstreets') !== '0';
+  var enabled = qs.get('wetstreets') === '1';
 
   var THREE = null, root = null, built = false, frame = 0;
   var avenueMesh = null, reflMesh = null, reflRT = null, reflCam = null, reflMat = null;

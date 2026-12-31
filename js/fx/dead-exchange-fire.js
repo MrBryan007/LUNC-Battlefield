@@ -10,7 +10,7 @@
   'use strict';
   var LB = global.LUNCBattle = global.LUNCBattle || {};
   var qs; try { qs = new URLSearchParams(global.location.search); } catch (_) { qs = { get: function () { return null; } }; }
-  var enabled = qs.get('deadfire') !== '0';
+  var enabled = qs.get('deadfire') === '1' || qs.get('finrow') === '1';
 
   var CAPS = {
     LOW:    { lights: 0, smokes: 10, embers: 0,   flamesPerSite: 2 },

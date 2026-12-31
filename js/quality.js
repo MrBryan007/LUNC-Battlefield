@@ -463,8 +463,8 @@
     }
 
     // Lighting complexity: scale fill / hemi / rim / accents for PBR (v9.2; Dead Exchange heavier shadows v12.0.85)
-    var dxLight = true;
-    try { dxLight = new URLSearchParams(global.location.search).get('deadx') !== '0'; } catch (_) {}
+    var dxLight = false;
+    try { var _q = new URLSearchParams(global.location.search); dxLight = _q.get('deadx') === '1' || _q.get('finrow') === '1'; } catch (_) {}
     if (fillRef) {
       if (p.lightingComplexity === 'low') fillRef.intensity = 0.14;
       else if (p.lightingComplexity === 'medium') fillRef.intensity = 0.2;
@@ -916,7 +916,7 @@
 
   // Public API
   var api = {
-    version: 'v12.0.84',
+    version: 'v12.0.93',
     getEffectiveName: getEffectiveName,
     MODES: MODES,
     PRESETS: PRESETS,
