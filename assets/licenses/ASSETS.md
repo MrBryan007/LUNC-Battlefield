@@ -64,3 +64,6 @@ All files below are **CC0 1.0 Universal (Public Domain)** from [Poly Haven](http
 | `assets/textures/pbr/leafy_grass_{diff,nor_gl,arm}_1k.jpg` | Leafy Grass 1K PBR (albedo, OpenGL normal, ARM) | [Poly Haven — leafy_grass](https://polyhaven.com/a/leafy_grass) | CC0 1.0 Public Domain |
 | `assets/textures/pbr/pine_bark_{diff,nor_gl,arm}_1k.jpg` | Pine Bark 1K PBR (albedo, OpenGL normal, ARM) | [Poly Haven — pine_bark](https://polyhaven.com/a/pine_bark) | CC0 1.0 Public Domain |
 | `assets/models/vis2026/soldier_rigged.glb` | Rigged human soldier (`Soldier.glb`, 2.1 MB, skeletal Idle/Walk/Run) | [Three.js official examples — Soldier.glb](https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Soldier.glb) (origin: Adobe Mixamo) | MIT (Three.js examples) / Adobe Mixamo royalty-free |
+## Audio (v12.0.92-sfx REAL SFX)
+
+assets/audio/*.mp3: CC0 recordings (OpenGameArt: Free Firearm Sound Library, Thimras, Joth, EZduzziteh, NenadSimic, pauliuw, qubodup, BMacZero, bart, Luke.RUSTLTD, isaiah658, AntumDeluge; plinkfx) plus original synthesis. Per-file source, author and license: assets/audio/ATTRIBUTIONS.md.

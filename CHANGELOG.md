@@ -11,6 +11,11 @@
 - **CC0 1K Poly Haven PBR & HDRI (`js/fx/vis2026.js`, kill switch `?vis2026=0`):** Added real 1K CC0 PBR texture sets (grass/rock terrain, mud, concrete, rusted metal) and real 1K outdoor sky HDRI decoded via pure-JS RGBE loader into PMREM IBL.
 - **2026 Post-FX (`js/postfx.js`):** Added AgX-inspired outdoor filmic tone curve, CAS-lite micro-sharpen, and WebGL2 DepthTexture SSAO pipeline with automatic GPU fallback.
 - **Frontline Field Showcase Patch & Drone View LOD:** Added 1,400 altitude-culled 3D grass tufts (auto-hidden above `cam.y >= 44` for clean Bird's-Eye/Drone zoom-out), Bull forward camo outpost, curved sandbag bunkers, concrete dragon's-teeth, boulders, pines, smoking wreck, contact AO decals, Martin-style pixel budget cap, and `V` showcase camera toggle.
+## v12.0.92-sfx — REAL SFX: recorded battlefield sound + 3D positional audio (?realsfx=0) (2026-12-30, AI build; PC-first)
+- New js/fx/real-sfx.js + assets/audio (78 CC0/original MP3s, ~1.2 MB, lazy-loaded). Recorded gunfire per class (pistol, rifle/AR, LMG, heavy MG, sniper, shotgun, suppressed), tank cannon, shell impacts, explosions, grenade, rocket, mortar launch + incoming whistle, ricochets, impacts by surface, casings, reloads, near-miss crack/whiz, distant booms, open-field ambience (wind, grass, birds, distant artillery), radio squelch.
+- 3D PannerNode (HRTF headphones / equalpower speakers or LOW), listener synced to camera, distance low-pass + speed-of-sound delay + distant boom layer, round-robin + pitch/gain variation, field reflections + short slap-back, voice cap with priority, compressor + limiter.
+- Old synthesized sounds remain the fallback and the ?realsfx=0 behaviour. See docs/SOUND-2026.md and assets/audio/ATTRIBUTIONS.md.
+- Branch build: must be merged with the visual overhaul branch and renumbered.
 
 ## v12.0.91 — DEAD EXCHANGE FIRE: Roaring Street Fires, Pooled Lights, Smoke & Embers (?deadfire=0) (2026-12-30, AI build; PC-first)
 - Dead Exchange Slice 4 (`js/fx/dead-exchange-fire.js`, `tests/deadfire-harness.js`):
