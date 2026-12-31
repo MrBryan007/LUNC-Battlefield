@@ -51,3 +51,6 @@ Fix-list status (from the v12.0.93 review):
 
 ## 2026-12-31 — v12.0.97 AIR & CAMP (`?aircamp=0`, branch `ai/2026-12-31-4`)
 - [x] **Helicopters, field tents & soft smoke**: upgraded. `js/fx/air-camp.js` replaces boxy helicopters with 6 camo/wear variants of multi-part PBR gunships (Bull *Valiant Gunship* & Bear *Viper Hind*), adds 6 multi-variant PBR field command/logistics/aid tents, and adds soft radial-noise volumetric smoke plumes. Kill switch `?aircamp=0`.
+
+## 2026-12-31 — v12.0.99 FIELD COVER (`?fieldcover=0`, branch `ai/2026-12-31-6`)
+- Arsenal slice 4 (quick field cover): barbed-wire / concertina belts and hedgehog tank traps, 3 wear variants, procedural. Still open: distant crowd units to CC0 GLBs, `?three=170`.
