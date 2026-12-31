@@ -5,6 +5,7 @@
 - **Multi-variant PBR field tents:** Adds 6 forward command, logistics (arched GP-medium), and medical aid tents across Bull and Bear forward camps with weathered canvas camo weave, corner poles, sandbag skirts, warm interior doorway glow, and ground-contact AO decals.
 - **Soft volumetric billboard smoke plumes:** Layered animated soft-radial-noise smoke sprites rising from frontline burn points.
 - **Tests:** `node --check` (0 errors), `p0-hardening`, `progression-persist`, `stabilization-smoke` all PASS; headless loads at `1920x1080` HIGH, `1280x800@2x` HIGH, MEDIUM, LOW, `?aircamp=0` kill switch, and `390x844` iPhone all 0 page errors. Matched before/after composites in `docs/v12097-shots/`.
+- **Build hours (2026-12-31 running total):** 1.58 h logged vs 2–4 h daily target (`build-hours.html`).
 
 ## v12.0.96 — GROUND BLEND: multi-layer PBR grass/mud/rock splat + close-up tufts & clods (?groundblend=0) (2026-12-31, AI build; PC-first)
 - **Multi-layer PBR terrain splat (`js/fx/ground-blend.js`, kill switch `?groundblend=0`):** Non-destructive `onBeforeCompile` shader patch on `terrain.ground` blending CC0 Poly Haven `brown_mud_02` (churned no-man's-land, trenches, low bowls) and `aerial_grass_rock` (organic mid-field & high-ground patches) with camera-distance-faded close-up micro-detail (< 42 m, zero drone-view moiré) and subtle damp-mud roughness contrast.
