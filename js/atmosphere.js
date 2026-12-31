@@ -114,27 +114,49 @@
     skirt.name = 'ground-skirt';
     group.add(skirt);
 
-    // Distant ridges — 2 rings, low-poly, vertex-noise tops; fog does the haze
-    function ridge(radius, height, color, seed, segs) {
-      var geo = new THREE.CylinderGeometry(radius, radius * 1.02, height, segs, 1, true);
-      var pos = geo.attributes.position;
-      for (var i = 0; i < pos.count; i++) {
-        if (pos.getY(i) > 0) {
-          var a = Math.atan2(pos.getZ(i), pos.getX(i));
-          var n = 0.45 + 0.35 * Math.sin(a * 3 + seed) + 0.2 * Math.sin(a * 11 + seed * 2.3) + 0.25 * seeded(i + seed * 100);
-          pos.setY(i, -height / 2 + height * Math.max(0.15, n));
-        }
+    // v12.0.93: Realistic multi-octave FBM heightfield mountain range (replaces flat triangle ridges)
+    function fbmAngle(a, seed) {
+      var v = 0, amp = 0.5, freq = 2.0;
+      for (var o = 0; o < 5; o++) {
+        v += amp * (0.5 + 0.5 * Math.sin(a * freq + seed * (o + 1) * 1.73 + Math.cos(a * (freq * 0.61) - seed)));
+        freq *= 2.08; amp *= 0.48;
       }
+      return v;
+    }
+    function ridge(radius, height, baseHex, peakHex, seed, segs) {
+      var hSegs = mobile ? 4 : 8;
+      var geo = new THREE.CylinderGeometry(radius * 0.94, radius * 1.06, height, segs, hSegs, true);
+      var pos = geo.attributes.position;
+      var colors = new Float32Array(pos.count * 3);
+      var cBase = new THREE.Color(baseHex), cRock = new THREE.Color(deadx ? 0x2a343e : 0x4d534b), cPeak = new THREE.Color(peakHex), tmp = new THREE.Color();
+      for (var i = 0; i < pos.count; i++) {
+        var vy = pos.getY(i);
+        var t = (vy + height * 0.5) / height; // 0 = base, 1 = ridge crest
+        var a = Math.atan2(pos.getZ(i), pos.getX(i));
+        var hNoise = fbmAngle(a, seed);
+        var ridgeH = height * (0.22 + 0.88 * Math.pow(hNoise, 1.25));
+        // Displace radially for realistic sloping mountain flanks instead of a vertical wall
+        var flank = (1.0 - t) * (12.0 + 18.0 * hNoise);
+        var rad = Math.hypot(pos.getX(i), pos.getZ(i));
+        var nx = pos.getX(i) / (rad || 1), nz = pos.getZ(i) / (rad || 1);
+        pos.setX(i, pos.getX(i) - nx * flank);
+        pos.setZ(i, pos.getZ(i) - nz * flank);
+        pos.setY(i, -height * 0.5 + t * ridgeH);
+        tmp.copy(cBase).lerp(cRock, Math.min(1, t * 1.35)).lerp(cPeak, Math.max(0, (t - 0.58) * 2.1));
+        colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
-      var m = new THREE.MeshStandardMaterial({ color: color, roughness: 1, metalness: 0, side: THREE.BackSide, flatShading: true });
+      var m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0, side: THREE.DoubleSide });
       var mesh = new THREE.Mesh(geo, m);
-      mesh.position.y = height / 2 - 1.2;
+      mesh.position.y = height * 0.45 - 2.2;
+      mesh.name = 'fbm-mountain-ridge';
       return mesh;
     }
     if (tier !== 'LOW' || !mobile) {
-      group.add(ridge(230, 26, deadx ? 0x222c36 : 0x4f5c48, 1.7, mobile ? 28 : 48));
+      group.add(ridge(225, 30, deadx ? 0x1c252d : 0x34442e, deadx ? 0x2e3b47 : 0x626b66, 1.7, mobile ? 56 : 144));
     }
-    group.add(ridge(320, 46, deadx ? 0x2d3a46 : 0x5f6c70, 4.1, mobile ? 24 : 40));
+    group.add(ridge(315, 52, deadx ? 0x24303a : 0x3f4e45, deadx ? 0x3a4854 : 0x7b8588, 4.1, mobile ? 48 : 128));
 
     // Dead Exchange ground-hugging height fog cards (low-cost volumetric haze near the street)
     var heightFogCards = [];

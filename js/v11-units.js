@@ -553,6 +553,7 @@
         }
         if (t === 0 && !soldierBatches) continue;
         if (t === 1 && !vehBatches.tankA) continue;
+        if (ud._realismModelReplaced) { hideProcedural(u); if (t === 0) infIdx++; else armIdx++; continue; }
         if (t === 0 && LB.npc2 && LB.npc2.shouldPromote && LB.npc2.shouldPromote(u, camRef)) { showProcedural(u); infIdx++; continue; }
         hideProcedural(u);
         if (!u.visible) { if (t === 0) infIdx++; else armIdx++; continue; } // engine frustum-culled

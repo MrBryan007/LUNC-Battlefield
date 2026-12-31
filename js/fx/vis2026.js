@@ -200,19 +200,36 @@
     var eng = E();
     if (!eng || !eng.scene || isLowOrMobile()) return;
 
-    // 1. Open-world field terrain: real 1K CC0 grass/earth/rock PBR with natural cool-olive tint (eliminates over-orange dirt from Drone view!)
-    loadPbrSet('aerial_grass_rock', 22, 14, function (set) {
+    // 1. Open-world field terrain: real 1K CC0 Poly Haven leafy_grass PBR + varied meadow/dry-grass/dark-mud vertex tinting (realistic aerial battlefield!)
+    loadPbrSet('leafy_grass', 24, 16, function (set) {
       try {
         var gm = LB.materials && LB.materials.get ? LB.materials.get('terrain.ground') : null;
         if (gm) {
-          if (gm.color && gm.color.setHex) gm.color.setHex(0xa8be9c);
-          applyPbrToMat(gm, set, { useDiffuse: true, normalScale: 0.28, ao: 0.58, roughness: 0.96, metalness: 0.02, env: 0.38 });
+          if (gm.color && gm.color.setHex) gm.color.setHex(0xcedec2);
+          applyPbrToMat(gm, set, { useDiffuse: true, normalScale: 0.26, ao: 0.52, roughness: 0.96, metalness: 0.02, env: 0.34 });
         }
         eng.scene.traverse(function (o) {
-          if (o && o.isMesh && o.material === gm) ensureUv2(o.geometry);
+          if (o && o.isMesh && o.material === gm) {
+            ensureUv2(o.geometry);
+            var colAttr = o.geometry.attributes && o.geometry.attributes.color;
+            var posAttr = o.geometry.attributes && o.geometry.attributes.position;
+            if (colAttr && posAttr) {
+              var cLush = new THREE.Color(0x4f6b3a), cDry = new THREE.Color(0x73744d), cMud = new THREE.Color(0x3a3428), tmp = new THREE.Color();
+              for (var i = 0; i < posAttr.count; i++) {
+                var vx = posAttr.getX(i), vz = posAttr.getZ(i);
+                var patch = 0.5 + 0.5 * Math.sin(vx * 0.075 + 1.2) * Math.cos(vz * 0.095 - 0.8) + 0.25 * Math.sin(vx * 0.19 - vz * 0.14);
+                var dryW = Math.max(0, Math.min(1, (patch - 0.38) * 1.35));
+                var mudW = Math.max(0, 1.0 - Math.abs(vx) / 7.5);
+                tmp.copy(cLush).lerp(cDry, dryW * 0.62).lerp(cMud, mudW * 0.78);
+                colAttr.setXYZ(i, tmp.r, tmp.g, tmp.b);
+              }
+              colAttr.needsUpdate = true;
+            }
+          }
         });
       } catch (_) {}
     });
+    loadPbrSet('pine_bark', 1, 2, null);
 
     // 2. Concrete bunkers, barricades & stone structures
     loadPbrSet('concrete_wall_008', 2, 2, function (set) {
@@ -604,28 +621,63 @@
       addAoDecal(rc[0], rc[1], rc[2] * 2.6, rc[2] * 2.4);
     });
 
-    // 7. Multi-Variant Field Pines (0: tall narrow spruce, 1: wide battered pine, 2: damaged/charred half-stripped pine)
+    // 7. Multi-Variant Realistic Pines (Poly Haven pine_bark PBR trunk + layered alpha-tested needle-card boughs — ZERO ConeGeometry!)
+    var needleTex = (function () {
+      var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+      var gx = cv.getContext('2d'); gx.clearRect(0, 0, 256, 256);
+      for (var bi = 0; bi < 16; bi++) {
+        var ang = (bi / 16) * Math.PI * 2 + (bi % 2) * 0.12;
+        var len = 76 + ((bi * 41) % 42);
+        gx.save(); gx.translate(128, 128); gx.rotate(ang);
+        gx.strokeStyle = '#382718'; gx.lineWidth = 4.2;
+        gx.beginPath(); gx.moveTo(0, 0); gx.lineTo(len * 0.85, 0); gx.stroke();
+        for (var ni = 8; ni < len; ni += 4.5) {
+          var sp = (1 - ni / len) * 28 + 7;
+          gx.strokeStyle = (ni % 9 < 4) ? '#1b3116' : '#2b4721';
+          gx.lineWidth = 2.5;
+          gx.beginPath(); gx.moveTo(ni, 0); gx.lineTo(ni + 7, -sp);
+          gx.moveTo(ni, 0); gx.lineTo(ni + 7, sp); gx.stroke();
+        }
+        gx.restore();
+      }
+      var tx = new THREE.CanvasTexture(cv);
+      if (THREE.sRGBEncoding != null) tx.encoding = THREE.sRGBEncoding;
+      tx.anisotropy = 4;
+      return tx;
+    })();
+    var barkMat = new THREE.MeshStandardMaterial({ color: 0x4b3928, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.3 });
+    setTimeout(function () {
+      if (pbrSets.pine_bark) applyPbrToMat(barkMat, pbrSets.pine_bark, { normalScale: 0.85, ao: 0.72, roughness: 0.94, env: 0.3 });
+    }, 1200);
+    var needleMats = [
+      new THREE.MeshStandardMaterial({ map: needleTex, color: 0x9bb88c, alphaTest: 0.32, side: THREE.DoubleSide, roughness: 0.92, envMapIntensity: 0.32 }),
+      new THREE.MeshStandardMaterial({ map: needleTex, color: 0xb0be96, alphaTest: 0.32, side: THREE.DoubleSide, roughness: 0.92, envMapIntensity: 0.32 }),
+      new THREE.MeshStandardMaterial({ map: needleTex, color: 0x8d9676, alphaTest: 0.32, side: THREE.DoubleSide, roughness: 0.95, envMapIntensity: 0.28 })
+    ];
     function addPineVariant(px, pz, sc, variant, seed) {
       var py = H(px, pz);
-      addAoDecal(px, pz, 3.6 * sc, 3.6 * sc);
-      var lean = (seeded(seed + 1.1) - 0.5) * 0.12;
-      var trunkH = (variant === 0 ? 2.6 : (variant === 2 ? 3.2 : 2.1)) * sc;
-      var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * sc, 0.21 * sc, trunkH, 7), woodMats[variant === 2 ? 0 : 2]);
+      addAoDecal(px, pz, 4.0 * sc, 4.0 * sc);
+      var lean = (seeded(seed + 1.1) - 0.5) * 0.1;
+      var trunkH = (variant === 0 ? 6.2 : (variant === 2 ? 5.4 : 5.2)) * sc;
+      var trunkGeo = new THREE.CylinderGeometry(0.08 * sc, 0.26 * sc, trunkH, 8);
+      ensureUv2(trunkGeo);
+      var trunk = new THREE.Mesh(trunkGeo, barkMat);
       trunk.position.set(px, py + trunkH * 0.48, pz);
       trunk.rotation.z = lean;
-      trunk.castShadow = true;
+      trunk.castShadow = true; trunk.receiveShadow = true;
       root.add(trunk);
 
-      var tiers = variant === 2 ? 2 : (variant === 0 ? 5 : 4);
-      var fMat = foliageMats[variant % foliageMats.length];
+      var tiers = variant === 2 ? 4 : (variant === 0 ? 7 : 6);
+      var nMat = needleMats[variant % needleMats.length];
       for (var tIdx = 0; tIdx < tiers; tIdx++) {
-        var r = ((variant === 0 ? 1.35 : 1.78) - tIdx * (variant === 0 ? 0.24 : 0.36)) * sc;
-        var h = ((variant === 0 ? 1.65 : 1.85) - tIdx * 0.2) * sc;
-        var cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8 + (variant % 2)), fMat);
-        cone.position.set(px + lean * tIdx * 0.35, py + ((variant === 2 ? 2.8 : 1.9) + tIdx * (variant === 0 ? 0.92 : 1.05)) * sc, pz);
-        cone.rotation.set((seeded(seed + tIdx * 3.1) - 0.5) * 0.08, tIdx * 0.7 + seeded(seed), lean);
-        cone.castShadow = true; cone.receiveShadow = true;
-        root.add(cone);
+        var frac = tIdx / Math.max(1, tiers - 1);
+        var rad = ((variant === 0 ? 2.15 : 2.65) * (1.0 - frac * 0.68)) * sc;
+        var yPos = py + ((variant === 2 ? 2.6 : 1.55) + frac * (trunkH * 0.72));
+        var card = new THREE.Mesh(new THREE.PlaneGeometry(rad * 2, rad * 2), nMat);
+        card.position.set(px + lean * frac * 0.45, yPos, pz);
+        card.rotation.set(-Math.PI * 0.5 + (seeded(seed + tIdx * 3.1) - 0.5) * 0.34, tIdx * 1.25 + seeded(seed), (seeded(seed + tIdx * 7.3) - 0.5) * 0.28);
+        card.castShadow = true; card.receiveShadow = true;
+        root.add(card);
       }
       stats.props++;
     }
