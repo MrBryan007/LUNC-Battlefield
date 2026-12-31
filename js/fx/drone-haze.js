@@ -9,6 +9,8 @@
  * The original fog values are saved in scene.onBeforeRender and restored in scene.onAfterRender, so sky-light,
  * weather, theaters and battlefield-look fog logic never see a changed value. Heavy-fog weather is respected:
  * the push-out is reduced when the base fog is already dense (far < 140).
+ * Far-ground harmonize: ground skirt + ridge foothills get the field's sky-light level (they were lit pale cream
+ * from altitude); the skirt also gets the field's CC0 leafy_grass albedo when that texture is loaded.
  * API: LUNCBattle.droneHaze = { getState(), setEnabled(bool) }
  */
 (function (global) {
@@ -63,6 +65,31 @@
     sc.onBeforeRender = function (r, s, c, rt) { if (typeof prevB === 'function') prevB.call(this, r, s, c, rt); before(r, s, c); };
     sc.onAfterRender = function (r, s, c) { after(r, s); if (typeof prevA === 'function') prevA.call(this, r, s, c); };
     stats.hooked = true;
+    harmonize(0);
+  }
+
+  // Far-ground harmonize: the ground skirt outside the playfield and the ridge foothills used envMapIntensity 1.0
+  // under the HDRI sky light (the field terrain uses 0.34), so from altitude they lit up pale cream. Match them to
+  // the field: lower sky-light, and give the skirt the same CC0 leafy_grass albedo + a natural olive tint.
+  function harmonize(tries) {
+    var E = LB.engine; if (!E || !E.scene) return;
+    var T = global.THREE, gm = LB.materials && LB.materials.get ? LB.materials.get('terrain.ground') : null;
+    var skirt = null, ridges = [];
+    E.scene.traverse(function (o) { if (!o.isMesh) return; if (o.name === 'ground-skirt') skirt = o; else if (o.name === 'ridge-terrain') ridges.push(o); });
+    var ready = skirt && gm && gm.map && gm.map.image && gm.map.image.width;
+    if (!ready && tries < 60) { setTimeout(function () { harmonize(tries + 1); }, 500); if (!skirt) return; }
+    if (skirt && skirt.material && !skirt.userData.droneHaze && skirt.material.color && skirt.material.color.getHex() === 0x55603f) {
+      var m = skirt.material;
+      m.envMapIntensity = 0.3;
+      if (ready && T) {
+        var tex = gm.map.clone(); tex.needsUpdate = true;
+        tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(160, 160);
+        m.map = tex; m.color.setHex(0x55663c);
+        skirt.userData.droneHaze = true; stats.skirt = 'leafy';
+      } else stats.skirt = 'env';
+      m.needsUpdate = true;
+    }
+    ridges.forEach(function (r) { if (r.material && !r.userData.droneHaze && r.material.envMapIntensity > 0.5) { r.material.envMapIntensity = 0.45; r.userData.droneHaze = true; stats.ridges = (stats.ridges || 0) + 1; } });
   }
   if (on) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else setTimeout(hook, 60); }
 
