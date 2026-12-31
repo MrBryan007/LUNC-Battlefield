@@ -290,7 +290,7 @@
 
   // ---- Attach FULL TACTICAL KIT to real rigged human soldier skeleton bones! ----
   // Role: 0 = Rifleman, 1 = Anti-Tank (slung AT-4 launcher), 2 = Marksman (scoped DMR), 3 = Combat Medic (trauma pack)
-  function attachFullTacticalKit(soldierObj, faction, roleIdx) {
+  function attachFullTacticalKit(soldierObj, faction, roleIdx, wearVariant) {
     var isBull = faction === "bull";
     var gunMat     = new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.45, metalness: 0.72, envMapIntensity: 0.7 });
     var vestMat    = new THREE.MeshStandardMaterial({ color: isBull ? 0x353b29 : 0x202226, roughness: 0.94, metalness: 0.04, envMapIntensity: 0.3 });
@@ -303,6 +303,9 @@
     // Tint the underlying rigged soldier uniform per faction (grounded military tone, no neon)
     soldierObj.traverse(function (o) {
       if (o.isSkinnedMesh && o.material) {
+        // v12.0.94 FIELD KIT: repaint the atlas into Bull/Bear camo (?kitcamo=0 falls back to the v12.0.93 tint)
+        var kc = LB.kitCamo && LB.kitCamo.enabled() ? LB.kitCamo.material(o.material, faction, wearVariant) : null;
+        if (kc) { o.material = kc; o.castShadow = true; o.receiveShadow = true; return; }
         o.material = o.material.clone();
         o.material.color.setHex(isBull ? 0x6f7a62 : 0x5c626a);
         o.material.roughness = 0.86;
@@ -442,7 +445,7 @@
           // Soldier.glb is ~1.8m tall at scale 1.0 (life-size!)
           var sc = 0.96 + seeded(i * 4.7 + (faction === 'bull' ? 1 : 9)) * 0.09;
           clone.scale.setScalar(sc);
-          attachFullTacticalKit(clone, faction, i % 4);
+          attachFullTacticalKit(clone, faction, i % 4, (i >> 1) % 2);
           var mixer = new THREE.AnimationMixer(clone);
           var actions = {
             idle: idleClip ? mixer.clipAction(idleClip) : null,
