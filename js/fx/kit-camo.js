@@ -19,7 +19,7 @@
 
   var PALETTES = {
     bull: { camo: ['#56633b', '#34402a', '#6b6046', '#1f2419'], fabric: '#4a5233', insignia: '#2fb36a' },
-    bear: { camo: ['#7a7c7b', '#4d5052', '#95928a', '#2b2d30'], fabric: '#3f4246', insignia: '#c3322c' }
+    bear: { camo: ['#5f6262', '#3c3f42', '#77756e', '#232528'], fabric: '#3f4246', insignia: '#c3322c' }
   };
   var DUST = [138, 127, 102];
   var cache = {};      // key -> material
@@ -66,7 +66,7 @@
           var u = x / W, f = 0.62 * n1(u, v) + 0.38 * n2(u, v), k = n3(u, v);
           var idx = f < 0.36 ? 1 : f < 0.52 ? 0 : f < 0.66 ? 2 : 3;
           if (idx === 3 && k < 0.45) idx = 0;
-          col = camo[idx]; shade = Math.min(1.22, Math.max(0.3, lum / 196));
+          col = camo[idx]; shade = Math.min(1.15, Math.max(0.3, lum / 205));
         } else if (g >= r * 0.92 && g > b + 6 && lum > 30 && lum < 140) { // olive fabric -> faction fabric
           col = fab; shade = Math.min(1.3, Math.max(0.35, lum / 78));
         }
