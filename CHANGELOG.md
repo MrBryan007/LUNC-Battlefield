@@ -1,5 +1,17 @@
 # Changelog
 
+## v12.0.94 — FIELD KIT: Bull & Bear camo for the rigged soldiers (?kitcamo=0) + Dec 30 field/sound integration (2026-12-31, AI build; PC-first)
+- **First deploy of the Dec 30 work to main.** This release ships v12.0.88–v12.0.93 and the Dec 30 sound branch together:
+  - **v12.0.92 OPEN FIELD 2026** (`?vis2026=0`): the city layers become opt-in again (`?finrow=1`, `?wetstreets=1`, `?deadfire=1`, `?deadx=1`). It adds CC0 Poly Haven PBR, the HDRI sky light, the AgX-style grade and the field showcase patch.
+  - **v12.0.93 REALISM MODELS** (`?models2026=0`).
+  - **REAL SFX** (`?realsfx=0`, built on branch ai/2026-12-30-sfx1 as "v12.0.92-sfx"; renumbered into this release): recorded CC0 per-weapon gunfire, tank cannon, shells, near-miss cracks and field ambience, with HRTF positional audio and a limiter. See docs/SOUND-2026.md and assets/audio/ATTRIBUTIONS.md.
+- **FIELD KIT** (`js/fx/kit-camo.js`, hooked from `js/fx/realism-models.js`). This fixes the top item of the v12.0.93 review: the rigged LOD0 soldiers rendered orange/bronze.
+  - The rigged soldier atlas is repainted in the browser at load time. Tan armor plates become faction camo (**Bull** woodland olive/green/brown/black; **Bear** ash-grey urban). Olive fabric becomes the faction fabric tone, and the red stripes become a faction insignia color (Bull emerald, Bear crimson). Chips, straps and metal keep the original texel value, so the wear detail survives.
+  - 2 wear variants per faction (clean / field-dusty) are spread across the 32 rigged soldiers: 4 textures and 8 shared materials in total. There are no new binary assets.
+  - **Kill switch** `?kitcamo=0` restores the v12.0.93 tint.
+  - Matched before (`?kitcamo=0`) / after shots at 1920×1080 HIGH, same camera poses: `docs/v12094-shots/` (compare-closeup, compare-closeupbull, compare-field, compare-drone).
+- Tests: node --check on every js/tests file; p0-hardening, progression-persist, stabilization-smoke and xss-browser all pass. 11 headless loads (1920×1080 HIGH, 1280×800@2x HIGH, MEDIUM, LOW, ULTRA, 390×844 iPhone, plus `?kitcamo=0`, `?models2026=0`, `?vis2026=0`, `?realsfx=0` and `?finrow=1`) had 0 page errors. The renderer was SwiftShader, so FPS was not measured on real hardware.
+
 ## v12.0.93 — REALISM MODELS (2026-12-30, branch `ai/2026-12-30-vis2`)
 - **Rigged Full-Kit LOD0 Soldiers (`js/fx/realism-models.js`, kill switch `?models2026=0`):** Replaced close/midground blocky soldiers (32 active on HIGH, 16 on MEDIUM; hidden at Drone altitude `y >= 48`) with real rigged `SkinnedMesh` human soldiers (`assets/models/vis2026/soldier_rigged.glb`) driven by `THREE.AnimationMixer` (`Idle`/`Walk`/`Run`) and fitted with full bone-attached tactical kit: primary rifle/DMR in right hand, holstered sidearm on right hip, fitted plate carrier + 3 mag pouches + 2 frag grenades + assault pack on `Spine2`, dual-tube NVG mount on helmet, and 4 role variants (Rifleman, Anti-Tank with slung AT-4, Marksman with scoped DMR, Combat Medic with trauma pack). Distant crowd stays on fast instanced meshes (`js/v11-units.js` skips `_realismModelReplaced` units cleanly).
 - **Detailed Multi-Part PBR Main Battle Tanks (`js/fx/realism-models.js`):** Replaced up to 24 nearest armor units (12 Bull M1A2/Leopard-style, 12 Bear T-90-style; 3 camo/wear/damage variants per faction) with sloped glacis, roadwheels/tracks, ERA bricks, bore-evacuator gun, mantlet, thermal sight, cupola + MG, bustle stowage, and whip antennas using Poly Haven CC0 `rusty_metal_02` PBR.
