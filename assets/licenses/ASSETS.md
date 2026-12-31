@@ -44,3 +44,7 @@ Missing or failed loads → procedural fallback. Never black-screen. Never remov
 | Three.js r128 + OrbitControls/GLTFLoader (CDN, unchanged) | three.js authors | MIT |
 
 No textures, models, or audio files were added to the repo.
+
+## Audio (v12.0.92-sfx REAL SFX)
+
+assets/audio/*.mp3: CC0 recordings (OpenGameArt: Free Firearm Sound Library, Thimras, Joth, EZduzziteh, NenadSimic, pauliuw, qubodup, BMacZero, bart, Luke.RUSTLTD, isaiah658, AntumDeluge; plinkfx) plus original synthesis. Per-file source, author and license: assets/audio/ATTRIBUTIONS.md.

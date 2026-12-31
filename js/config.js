@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.91',
-    codename: 'DEAD EXCHANGE FIRE',
+    version: 'v12.0.92-sfx',
+    codename: 'REAL SFX',
     date: '2026-12-30'
   });
 
