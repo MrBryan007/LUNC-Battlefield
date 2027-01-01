@@ -254,11 +254,79 @@
     idStripe.position.set(-0.85, 0.4, 0.75);
     turret.add(idStripe);
 
+    // v12.0.101 perf: merge static child meshes by material (cuts ~45 draw calls/tank -> ~5)
+    mergeGroupChildrenByMaterial(g, turret);
+    mergeGroupChildrenByMaterial(turret, null);
     g.scale.setScalar(0.88);
     g.userData.turret = turret;
     g.visible = false;
     root.add(g);
     return g;
+  }
+
+  // ---- Pure Three.js r128 static mesh merger by material (preserves excluded dynamic child like turret) ----
+  function mergeGroupChildrenByMaterial(group, excludeChild) {
+    try {
+      group.updateMatrixWorld(true);
+      var byMat = new Map();
+      var toRemove = [];
+      for (var i = 0; i < group.children.length; i++) {
+        var ch = group.children[i];
+        if (!ch || ch === excludeChild || !ch.isMesh || !ch.geometry || !ch.material) continue;
+        var list = byMat.get(ch.material);
+        if (!list) { list = []; byMat.set(ch.material, list); }
+        list.push(ch);
+        toRemove.push(ch);
+      }
+      if (toRemove.length < 2) return;
+      var mergedAny = false;
+      byMat.forEach(function (meshes, mat) {
+        if (meshes.length < 2) {
+          var idx = toRemove.indexOf(meshes[0]);
+          if (idx >= 0) toRemove.splice(idx, 1);
+          return;
+        }
+        var totalVerts = 0, hasUv = true, castSh = false, recvSh = false;
+        var geos = [];
+        for (var j = 0; j < meshes.length; j++) {
+          var m = meshes[j];
+          var g0 = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+          m.updateMatrix();
+          g0.applyMatrix4(m.matrix);
+          if (!g0.attributes.normal) g0.computeVertexNormals();
+          if (!g0.attributes.uv) hasUv = false;
+          totalVerts += g0.attributes.position.count;
+          if (m.castShadow) castSh = true;
+          if (m.receiveShadow) recvSh = true;
+          geos.push(g0);
+        }
+        var pos = new Float32Array(totalVerts * 3);
+        var norm = new Float32Array(totalVerts * 3);
+        var uv = hasUv ? new Float32Array(totalVerts * 2) : null;
+        var off = 0;
+        for (var k = 0; k < geos.length; k++) {
+          var gk = geos[k];
+          var c = gk.attributes.position.count;
+          pos.set(gk.attributes.position.array, off * 3);
+          norm.set(gk.attributes.normal.array, off * 3);
+          if (uv && gk.attributes.uv) uv.set(gk.attributes.uv.array, off * 2);
+          off += c;
+          gk.dispose();
+        }
+        var outGeo = new THREE.BufferGeometry();
+        outGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        outGeo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+        if (uv) outGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        var merged = new THREE.Mesh(outGeo, mat);
+        merged.castShadow = castSh;
+        merged.receiveShadow = recvSh;
+        group.add(merged);
+        mergedAny = true;
+      });
+      if (mergedAny) {
+        for (var r = 0; r < toRemove.length; r++) group.remove(toRemove[r]);
+      }
+    } catch (_) {}
   }
 
   // ---- ES5 Skeleton-Preserving Clone for Three.js r128 (no external SkeletonUtils needed!) ----

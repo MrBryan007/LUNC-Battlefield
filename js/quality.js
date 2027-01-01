@@ -94,7 +94,7 @@
       effectDurationScale: 0.72,
       unitUpdateDivisor: 2,
       shadowCast: 'major',
-      lod: { LOD0: 16, LOD1: 32, LOD2: 55, LOD3: 999, hysteresis: 3 },
+      lod: { LOD0: 12, LOD1: 22, LOD2: 38, LOD3: 999, hysteresis: 3 },
       postFxHooks: { bloom: false, ao: false, sharpen: false, aa: 'none' },
       textureLodHooks: { maxAnisotropy: 1, preferCompressed: true }
     })),
@@ -121,7 +121,7 @@
       effectDurationScale: 0.9,
       unitUpdateDivisor: 1,
       shadowCast: 'bases',
-      lod: { LOD0: 20, LOD1: 40, LOD2: 65, LOD3: 999, hysteresis: 4 },
+      lod: { LOD0: 15, LOD1: 28, LOD2: 46, LOD3: 999, hysteresis: 4 },
       postFxHooks: { bloom: true, ao: false, sharpen: false, aa: 'fxaa', levels: 3, strength: 0.55, threshold: 0.86 },
       textureLodHooks: { maxAnisotropy: 2, preferCompressed: false }
     })),
@@ -148,7 +148,7 @@
       effectDurationScale: 1.0,
       unitUpdateDivisor: 1,
       shadowCast: 'rich',
-      lod: { LOD0: 24, LOD1: 44, LOD2: 70, LOD3: 999, hysteresis: 4 },
+      lod: { LOD0: 18, LOD1: 34, LOD2: 52, LOD3: 999, hysteresis: 4 },
       postFxHooks: { bloom: true, ao: false, sharpen: false, aa: 'msaa', msaa: 4, levels: 5, strength: 0.62, threshold: 0.84 },
       textureLodHooks: { maxAnisotropy: 4, preferCompressed: false }
     })),
@@ -539,14 +539,20 @@
   function pushFrameSample(frameMs) {
     frameTimes.push(frameMs);
     if (frameTimes.length > 120) frameTimes.shift();
-    frameMsEma = frameMsEma * 0.9 + frameMs * 0.1;
-    var fps = frameMs > 0.001 ? 1000 / frameMs : 60;
-    fpsEma = fpsEma * 0.9 + fps * 0.1;
-    // approx 1% low from recent window
-    if (frameTimes.length >= 30) {
+    if (frameTimes.length === 1) {
+      frameMsEma = frameMs;
+    } else {
+      frameMsEma = frameMsEma * 0.85 + frameMs * 0.15;
+    }
+    // Derive FPS directly from frameMsEma so FPS and avg ms never contradict each other
+    fpsEma = frameMsEma > 0.1 ? Math.min(240, 1000 / frameMsEma) : 60;
+    // approx 1% low (worst frame in recent window, always >= avg frameMsEma)
+    if (frameTimes.length >= 6) {
       sortedBuf = frameTimes.slice().sort(function (a, b) { return b - a; });
       var idx = Math.max(0, Math.floor(sortedBuf.length * 0.01));
-      low1pctMs = sortedBuf[idx];
+      low1pctMs = Math.max(frameMsEma, sortedBuf[idx]);
+    } else {
+      low1pctMs = Math.max(frameMsEma, frameMs);
     }
   }
 
@@ -590,13 +596,10 @@
   function tick(dt, renderer) {
     if (renderer) rendererRef = renderer;
     // FPS from wall-clock delta (caller must NOT pass sim-capped dt — see battle-engine Math.min(.04) note).
-    // Accept 0–2s; ignore pathological spikes for EMA stability.
-    var frameMs;
-    if (dt > 0 && dt < 2) frameMs = dt * 1000;
-    else frameMs = 16.7;
-    // v9.4.7: never clamp frameMs for PERF — a 100ms cap lied as "FPS 10 / 100.0ms"
-    // when true RAF was ~5–7/s. Cadence overlay remains the independent check.
-    pushFrameSample(frameMs);
+    // Accept real frames up to 10s; skip tab-hidden gaps (>=10s) instead of faking 16.7ms (60 FPS).
+    if (dt > 0 && dt < 10) {
+      pushFrameSample(dt * 1000);
+    }
     frameAccum += dt;
     frameCount++;
 
