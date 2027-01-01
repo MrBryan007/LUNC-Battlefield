@@ -36,3 +36,10 @@ Use only CC0, CC-BY (add attribution here), or project-original assets. Record t
 | `assets/models/v12/bunker_sandbag.glb` | "Sack Trench Small" | Quaternius | CC0 1.0 | https://poly.pizza/m/iHyRewQQcN | gltfpack `-si 0.35 -noq` (3.6k → ~1.3k tris) |
 | `assets/models/v12/watchtower.glb` | "Small Watch Tower" | Quaternius | CC0 1.0 | https://poly.pizza/m/CygapExMf5 | none (~0.6k tris) |
 Re-fetch with `tools/fetch-v12-assets.sh`.
+
+
+## v12.0.103 compressed PBR textures (2027-01-01)
+
+| File | Author | License | Source URL | Modifications |
+| --- | --- | --- | --- | --- |
+| `assets/textures/pbr/{aerial_grass_rock,brown_mud_02,concrete_wall_008,rusty_metal_02,leafy_grass,pine_bark}_{diff,nor_gl,arm}_1k.webp` | Poly Haven | CC0 1.0 Public Domain | https://polyhaven.com/a/leafy_grass (and the other Poly Haven textures listed in `assets/licenses/ASSETS.md`) | Re-encoded locally with Pillow at original 1024×1024 size; quality 85 for diffuse/ARM, 92 for normal maps. Original JPGs retained as fallback. |
