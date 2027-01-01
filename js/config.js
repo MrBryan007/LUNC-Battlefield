@@ -88,8 +88,8 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.99',
-    codename: 'FIELD COVER',
+    version: 'v12.0.100',
+    codename: 'CHARACTER PHOTO MODE',
     date: '2026-12-31'
   });
 

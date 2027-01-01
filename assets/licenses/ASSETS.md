@@ -70,3 +70,9 @@ assets/audio/*.mp3: CC0 recordings (OpenGameArt: Free Firearm Sound Library, Thi
 
 ### v12.0.94 — FIELD KIT (2026-12-31)
 No new files. `js/fx/kit-camo.js` recolors the existing `assets/models/vis2026/soldier_rigged.glb` diffuse texture in the browser at load time (procedural faction camo and insignia). The source model's license is listed above.
+
+### v12.0.100 — CHARACTER PHOTO MODE (2026-12-31)
+No new third-party binary assets added. `js/fx/photo-mode.js` builds Hero Bull (`BULL-01`) and Hero Bear (`BEAR-01`) by combining:
+- Existing `assets/models/vis2026/soldier_rigged.glb` (MIT Three.js examples / Adobe Mixamo royalty-free, already logged under v12.0.93 above) for the rigged base body and Idle animation.
+- Existing `assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr` (CC0 1.0 Public Domain, Poly Haven, already logged under v12.0.92 above) for portrait IBL and eye/metal reflections.
+- Original procedural geometry and canvas-generated PBR maps (1024×1024 skin albedo/micro-pore normal/roughness, 512×512 radial iris, alpha hair/beard/eyebrow strand cards, woven fabric normal maps, stamped metal dog-tag bump/albedo, and faction crest patches) created in-repo under the project license.

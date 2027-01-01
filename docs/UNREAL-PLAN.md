@@ -172,3 +172,19 @@ Known concept-art limits: (a) shows the soldier from behind, so the sidearm and 
 
 ## Research log
 - Dec 30, 2026: checked Epic EULA 5.9 page, UE 5.9 release notes, macOS/Windows/Linux requirements, Fab Standard License, Megascans free status, MetaHuman license, UE 5.9 web export coverage, itch.io HTML5 limits, GitHub Pages limits, Steam Direct fee, Pixel Streaming cloud GPU notes, and gaming PC prices. Box specs checked locally.
+
+## Character Realism Target — MetaHumans, Lumen, Substrate & Photo Mode (2026-12-31)
+
+Reference benchmark: the GTA 6 Lucia photo-mode close-up (`IG @snnseii`, reel `DgrhHE8uSqH`, "GTA 6 + 2x DLSS5" — note: this is a photo-mode portrait filmed off a monitor with RTX 5090 AI picture enhancement, not real-time gameplay).
+
+### UE 5.6+ Free Character Pipeline
+- **Free MetaHumans (MetaHuman Creator in UE 5.6+):** Epic includes MetaHuman Creator directly inside Unreal Engine 5.6+ at $0 (standard UE EULA). We can author original Bull and Bear hero soldiers (no likenesses of real people or third-party game characters) with real-world scan-derived facial topology, micro-wrinkle blendshapes, and full skeletal facial rigs (RigLogic).
+- **Substrate Skin Shading + Lumen Lighting:** Enable **Substrate** multi-lobe skin materials (subsurface profile with real melanin/hemoglobin scatter, dual-lobe specular sebum, pore-level detail normal maps, and cavity roughness) lit by **Lumen** hardware ray-traced GI and soft rectangular studio area lights + SkyLight HDRI.
+- **Groom Hair & Beard (Alembic Strands):** Replace browser hair cards with real UE5 **Groom** strand assets (tens of thousands of physics-enabled individual hair, eyebrow, eyelash, and beard strands with Marschner hair shading and self-shadowing).
+- **Cinematic Photo Mode & Movie Render Queue / DoF:** Dedicated CineCameraActor (85mm prime, f/1.4–f/2.0 physical lens diaphragm bokeh, real optical aberration, ACES/AgX filmic tone mapper, subtle 35mm film grain) for live photo-mode inspection and Movie Render Queue stills.
+- **Tactical Gear & Metal Jewelry/Dog Tags:** Nanite-enabled scanned or sculpted ballistic helmet, woven Cordura plate carrier with micro-fuzz cloth shading, and brushed-metal PBR dog tags on physics-simulated beaded chains.
+
+### Hardware Reality (Honest Constraint)
+- **8 GB Apple M1 MacBook Pro: NOT viable.** Epic lists 16 GB RAM as the minimum for UE5; MetaHuman Groom strands + Substrate + Lumen + 4K skin textures will exhaust unified memory, swap heavily, or crash.
+- **Recommended minimum:** Windows PC with **32 GB RAM** (64 GB preferred for multi-MetaHuman scenes), **NVIDIA RTX 3060 / 4060 / 5060 (12 GB+ VRAM)** for hardware-ray-traced Lumen and smooth Photo Mode DoF, and an NVMe SSD (~$1,000–$1,800).
+- **Concept Target:** See `/workspace/lunc-reports/2026-12-31-ue5-portrait-concept.png` (clearly labeled **CONCEPT ART** — illustrates the UE5.6 MetaHuman portrait target for an original Bull soldier, not an in-game render).
