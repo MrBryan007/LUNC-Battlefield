@@ -1,0 +1,150 @@
+{
+ "pistol": [
+  "pistol_1.mp3",
+  "pistol_2.mp3",
+  "pistol_3.mp3"
+ ],
+ "rifle": [
+  "rifle_1.mp3",
+  "rifle_2.mp3",
+  "rifle_3.mp3",
+  "rifle_4.mp3"
+ ],
+ "sniper": [
+  "sniper_1.mp3",
+  "sniper_2.mp3",
+  "sniper_3.mp3"
+ ],
+ "shotgun": [
+  "shotgun_1.mp3",
+  "shotgun_2.mp3",
+  "shotgun_3.mp3"
+ ],
+ "lmg": [
+  "lmg_1.mp3",
+  "lmg_2.mp3",
+  "lmg_3.mp3"
+ ],
+ "hmg": [
+  "hmg_1.mp3",
+  "hmg_2.mp3",
+  "hmg_3.mp3"
+ ],
+ "rifle_mid": [
+  "rifle_mid_1.mp3",
+  "rifle_mid_2.mp3",
+  "rifle_mid_3.mp3"
+ ],
+ "sniper_mid": [
+  "sniper_mid_1.mp3",
+  "sniper_mid_2.mp3"
+ ],
+ "lmg_burst": [
+  "lmg_burst_1.mp3",
+  "lmg_burst_2.mp3"
+ ],
+ "hmg_burst": [
+  "hmg_burst_1.mp3",
+  "hmg_burst_2.mp3"
+ ],
+ "suppressed": [
+  "suppressed_1.mp3"
+ ],
+ "cannon": [
+  "cannon_1.mp3",
+  "cannon_2.mp3"
+ ],
+ "explosion": [
+  "explosion_1.mp3",
+  "explosion_2.mp3",
+  "explosion_3.mp3"
+ ],
+ "shell_impact": [
+  "shell_impact_1.mp3",
+  "shell_impact_2.mp3"
+ ],
+ "distant_boom": [
+  "distant_boom_1.mp3",
+  "distant_boom_2.mp3",
+  "distant_boom_3.mp3"
+ ],
+ "grenade": [
+  "grenade_1.mp3"
+ ],
+ "rocket": [
+  "rocket_launch_1.mp3"
+ ],
+ "crack": [
+  "crack_1.mp3",
+  "crack_2.mp3"
+ ],
+ "whiz": [
+  "whiz_1.mp3",
+  "whiz_2.mp3",
+  "whiz_3.mp3"
+ ],
+ "ricochet": [
+  "ricochet_1.mp3",
+  "ricochet_2.mp3",
+  "ricochet_3.mp3"
+ ],
+ "impact_concrete": [
+  "impact_concrete_1.mp3",
+  "impact_concrete_2.mp3",
+  "impact_concrete_3.mp3"
+ ],
+ "impact_dirt": [
+  "impact_dirt_1.mp3",
+  "impact_dirt_2.mp3",
+  "impact_dirt_3.mp3"
+ ],
+ "impact_metal": [
+  "impact_metal_1.mp3",
+  "impact_metal_2.mp3",
+  "impact_metal_3.mp3"
+ ],
+ "impact_glass": [
+  "impact_glass_1.mp3",
+  "impact_glass_2.mp3",
+  "impact_glass_3.mp3"
+ ],
+ "casing": [
+  "casing_1.mp3",
+  "casing_2.mp3",
+  "casing_3.mp3"
+ ],
+ "reload": [
+  "reload_1.mp3",
+  "reload_2.mp3",
+  "reload_3.mp3"
+ ],
+ "mortar_launch": [
+  "mortar_launch_1.mp3"
+ ],
+ "whistle": [
+  "whistle_1.mp3",
+  "whistle_2.mp3"
+ ],
+ "tank_engine": [
+  "tank_engine_1.mp3"
+ ],
+ "tank_tracks": [
+  "tank_tracks_1.mp3"
+ ],
+ "amb_wind": [
+  "amb_wind_1.mp3"
+ ],
+ "amb_birds": [
+  "amb_birds_1.mp3"
+ ],
+ "amb_fire": [
+  "amb_fire_1.mp3"
+ ],
+ "amb_grass": [
+  "amb_grass_1.mp3"
+ ],
+ "radio": [
+  "radio_squelch_1.mp3",
+  "radio_squelch_2.mp3"
+ ]
+}

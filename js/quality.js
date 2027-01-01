@@ -94,7 +94,7 @@
       effectDurationScale: 0.72,
       unitUpdateDivisor: 2,
       shadowCast: 'major',
-      lod: { LOD0: 16, LOD1: 32, LOD2: 55, LOD3: 999, hysteresis: 3 },
+      lod: { LOD0: 12, LOD1: 22, LOD2: 38, LOD3: 999, hysteresis: 3 },
       postFxHooks: { bloom: false, ao: false, sharpen: false, aa: 'none' },
       textureLodHooks: { maxAnisotropy: 1, preferCompressed: true }
     })),
@@ -121,12 +121,12 @@
       effectDurationScale: 0.9,
       unitUpdateDivisor: 1,
       shadowCast: 'bases',
-      lod: { LOD0: 20, LOD1: 40, LOD2: 65, LOD3: 999, hysteresis: 4 },
+      lod: { LOD0: 15, LOD1: 28, LOD2: 46, LOD3: 999, hysteresis: 4 },
       postFxHooks: { bloom: true, ao: false, sharpen: false, aa: 'fxaa', levels: 3, strength: 0.55, threshold: 0.86 },
       textureLodHooks: { maxAnisotropy: 2, preferCompressed: false }
     })),
     HIGH: Object.freeze(clonePreset({
-      pixelRatioCap: 1.6,
+      pixelRatioCap: 1.5,
       renderScale: 1.0,
       shadows: 'soft',
       shadowMapSize: 2048,
@@ -148,12 +148,12 @@
       effectDurationScale: 1.0,
       unitUpdateDivisor: 1,
       shadowCast: 'rich',
-      lod: { LOD0: 24, LOD1: 44, LOD2: 70, LOD3: 999, hysteresis: 4 },
+      lod: { LOD0: 18, LOD1: 34, LOD2: 52, LOD3: 999, hysteresis: 4 },
       postFxHooks: { bloom: true, ao: false, sharpen: false, aa: 'msaa', msaa: 4, levels: 5, strength: 0.62, threshold: 0.84 },
       textureLodHooks: { maxAnisotropy: 4, preferCompressed: false }
     })),
     ULTRA: Object.freeze(clonePreset({
-      pixelRatioCap: 1.8,
+      pixelRatioCap: 1.75,
       renderScale: 1.0,
       shadows: 'soft',
       shadowMapSize: 2048,
@@ -192,29 +192,44 @@
     }
   }
 
-  function hardwareScore() {
+  function detectGpuName(renderer) {
+    try {
+      var gl = renderer && renderer.getContext ? renderer.getContext() : null;
+      if (!gl) return '';
+      var ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+    } catch (_) { return ''; }
+  }
+
+  function hardwareScore(renderer) {
     var dpr = global.devicePixelRatio || 1;
     var w = global.innerWidth || 1280;
     var h = global.innerHeight || 720;
     var cores = (navigator && navigator.hardwareConcurrency) || 4;
     var mobile = isMobileFlag();
     var mem = (navigator && navigator.deviceMemory) || 0;
+    var ua = (navigator && navigator.userAgent) || '';
+    var isMacDesktop = !mobile && /Macintosh|Mac OS X/i.test(ua);
+    var gpu = detectGpuName(renderer);
+    var isAppleSilicon = /Apple M[1-9]|Apple GPU/i.test(gpu) || (isMacDesktop && cores >= 8);
+    var isDesktopGpu = /NVIDIA|GeForce|RTX|GTX|Radeon|AMD|Apple M[1-9]/i.test(gpu);
     var score = 0;
     if (mobile) score -= 2;
-    // Retina tax: interactive headroom on high-dPR displays (MacBook etc.)
-    if (dpr >= 1.5) score -= 1;
+    // PC-first Retina tuning: DPR is capped at 1.5 on HIGH so Apple Silicon / desktop GPUs hold 60 fps
+    if (isAppleSilicon || isDesktopGpu) score += 2;
+    else if (dpr >= 1.5 && cores < 8) score -= 1;
     else if (dpr <= 1.25) score += 1;
     if (w * h >= 1920 * 1080) score += 1;
-    if (w * h <= 1280 * 720) score -= 1;
+    if (w * h < 1280 * 720) score -= 1;
     if (cores >= 8) score += 1;
     if (cores <= 4) score -= 1;
     if (mem && mem <= 4) score -= 1;
     if (mem && mem >= 8) score += 1;
-    return { score: score, dpr: dpr, cores: cores, mobile: mobile, mem: mem, res: w + 'x' + h };
+    return { score: score, dpr: dpr, cores: cores, mobile: mobile, mem: mem, res: w + 'x' + h, gpu: gpu, appleSilicon: isAppleSilicon };
   }
 
   function pickInitialAuto(renderer) {
-    var hw = hardwareScore();
+    var hw = hardwareScore(renderer);
     var score = hw.score;
     try {
       if (renderer && renderer.info && renderer.info.memory) {
@@ -447,18 +462,22 @@
       }
     }
 
-    // Lighting complexity: scale fill / hemi / rim / accents for PBR (v9.2)
+    // Lighting complexity: scale fill / hemi / rim / accents for PBR (v9.2; Dead Exchange heavier shadows v12.0.85)
+    var dxLight = false;
+    try { var _q = new URLSearchParams(global.location.search); dxLight = _q.get('deadx') === '1' || _q.get('finrow') === '1'; } catch (_) {}
     if (fillRef) {
       if (p.lightingComplexity === 'low') fillRef.intensity = 0.14;
       else if (p.lightingComplexity === 'medium') fillRef.intensity = 0.2;
       else if (p.lightingComplexity === 'ultra') fillRef.intensity = 0.3;
       else fillRef.intensity = 0.26;
+      if (dxLight) fillRef.intensity *= 0.68;
     }
     if (hemiRef) {
       if (p.lightingComplexity === 'low') hemiRef.intensity = 0.62;
       else if (p.lightingComplexity === 'medium') hemiRef.intensity = 0.5;
       else if (p.lightingComplexity === 'ultra') hemiRef.intensity = 0.48;
       else hemiRef.intensity = 0.48;
+      if (dxLight) hemiRef.intensity *= 0.70;
     }
     if (rimRef) {
       if (p.lightingComplexity === 'low') rimRef.intensity = 0.08;
@@ -520,14 +539,20 @@
   function pushFrameSample(frameMs) {
     frameTimes.push(frameMs);
     if (frameTimes.length > 120) frameTimes.shift();
-    frameMsEma = frameMsEma * 0.9 + frameMs * 0.1;
-    var fps = frameMs > 0.001 ? 1000 / frameMs : 60;
-    fpsEma = fpsEma * 0.9 + fps * 0.1;
-    // approx 1% low from recent window
-    if (frameTimes.length >= 30) {
+    if (frameTimes.length === 1) {
+      frameMsEma = frameMs;
+    } else {
+      frameMsEma = frameMsEma * 0.85 + frameMs * 0.15;
+    }
+    // Derive FPS directly from frameMsEma so FPS and avg ms never contradict each other
+    fpsEma = frameMsEma > 0.1 ? Math.min(240, 1000 / frameMsEma) : 60;
+    // approx 1% low (worst frame in recent window, always >= avg frameMsEma)
+    if (frameTimes.length >= 6) {
       sortedBuf = frameTimes.slice().sort(function (a, b) { return b - a; });
       var idx = Math.max(0, Math.floor(sortedBuf.length * 0.01));
-      low1pctMs = sortedBuf[idx];
+      low1pctMs = Math.max(frameMsEma, sortedBuf[idx]);
+    } else {
+      low1pctMs = Math.max(frameMsEma, frameMs);
     }
   }
 
@@ -571,13 +596,10 @@
   function tick(dt, renderer) {
     if (renderer) rendererRef = renderer;
     // FPS from wall-clock delta (caller must NOT pass sim-capped dt — see battle-engine Math.min(.04) note).
-    // Accept 0–2s; ignore pathological spikes for EMA stability.
-    var frameMs;
-    if (dt > 0 && dt < 2) frameMs = dt * 1000;
-    else frameMs = 16.7;
-    // v9.4.7: never clamp frameMs for PERF — a 100ms cap lied as "FPS 10 / 100.0ms"
-    // when true RAF was ~5–7/s. Cadence overlay remains the independent check.
-    pushFrameSample(frameMs);
+    // Accept real frames up to 10s; skip tab-hidden gaps (>=10s) instead of faking 16.7ms (60 FPS).
+    if (dt > 0 && dt < 10) {
+      pushFrameSample(dt * 1000);
+    }
     frameAccum += dt;
     frameCount++;
 
@@ -650,7 +672,7 @@
     overlayEl.className = 'perf-overlay';
     overlayEl.setAttribute('aria-hidden', 'true');
     overlayEl.innerHTML =
-      '<div class="perf-title">PERF · v9.4.16</div>' +
+      '<div class="perf-title">PERF · ' + ((LB.config && LB.config.BUILD) || 'v12') + '</div>' +
       '<div class="perf-section" id="perfGfx"></div>' +
       '<div class="perf-section" id="perfAssets"></div>' +
       '<div class="perf-section perf-feeds" id="perfFeeds"></div>';
@@ -689,7 +711,7 @@
       } catch (_) { stallHtml = ''; }
       gfx.innerHTML =
         '<div>FPS <b>' + st.fps.toFixed(0) + '</b> · avg <b>' + st.frameMs.toFixed(1) + 'ms</b> · 1%low≈ <b>' + st.low1pctMs.toFixed(1) + 'ms</b></div>' +
-        '<div>Scale <b>' + st.renderScale.toFixed(2) + '</b> · dPR <b>' + st.pixelRatio.toFixed(2) + '</b> · <b>' + st.label + '</b></div>' +
+        '<div>Tier <b>' + st.label + '</b> · Scale <b>' + st.renderScale.toFixed(2) + '</b> · dPR <b>' + (global.devicePixelRatio || 1).toFixed(2) + ' → ' + st.pixelRatio.toFixed(2) + '</b></div>' +
         '<div>Renderer prefer <b>' + preferLabel + '</b> · Active <b>' + activeBackend + '</b></div>' +
         '<div>WebGPU available <b>' + gpuLabel + '</b></div>' +
         (fb ? '<div>Fallback <b>' + String(fb).replace(/[<>]/g, '') + '</b></div>' : '') +
@@ -720,6 +742,16 @@
           pending = as.pending != null ? as.pending : '—';
           tris = as.approxTris != null ? as.approxTris : '—';
           glbSp = as.glbSpawned != null ? as.glbSpawned : (as.gltfSpawns != null ? as.gltfSpawns : 0);
+          try {
+            if (LB.v11 && LB.v11.getStats) {
+              var vs = LB.v11.getStats();
+              if (vs && vs.loaded) glbSp += (vs.soldiers | 0) + (vs.tanks | 0) + (vs.ifv | 0) + (vs.technicals | 0) + (vs.mortars | 0);
+            }
+            if (LB.realismModels && LB.realismModels.getStats) {
+              var rs = LB.realismModels.getStats();
+              if (rs && rs.soldiersLoaded) glbSp += (rs.soldiersActive | 0);
+            }
+          } catch (_) {}
           procSp = as.proceduralSpawned != null ? as.proceduralSpawned : (as.proceduralSpawns != null ? as.proceduralSpawns : 0);
           if (as.spawnNote) spawnNote = String(as.spawnNote);
         }
@@ -897,7 +929,7 @@
 
   // Public API
   var api = {
-    version: 'v10.0',
+    version: 'v12.0.103',
     getEffectiveName: getEffectiveName,
     MODES: MODES,
     PRESETS: PRESETS,

@@ -15,7 +15,9 @@
       JURIS: { name: 'JURIS',     base: 0.00000245, color: 0xa791dc, hasBurns: false, decimals: 8, symbol: null, futures: null, gecko: 'juris-protocol' }
     };
 
-    const SRC = { GECKO: 'coingecko', BINANCE: 'binance', LLAMA: 'llama', SIM: 'sim', BRIDGE: 'bridge', API: 'api', UNKNOWN: 'unknown' };
+    const SRC = { GECKO: 'coingecko', BINANCE: 'binance', LLAMA: 'llama', SIM: 'sim', BRIDGE: 'bridge', API: 'api', HOST: 'host', UNKNOWN: 'unknown' };
+    // v12.0.53: while an online guest follows the host's market, its own feeds and drift are paused (see LUNCBattle.netplay)
+    const remoteMkt = { on: false, live: false, label: 'Host' };
     let current = 'LUNC';
     let price = tokens[current].base;
     let lastPrice = price;
@@ -148,7 +150,8 @@
     // v9.2: ACES retained but exposure restrained for MeshStandard PBR readability
     if ('toneMapping' in renderer && THREE.ACESFilmicToneMapping != null) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.0; // v10: brighter grade (post adds contrast/vignette)
+      const deadxMode = new URLSearchParams(location.search).get('deadx') === '1' || new URLSearchParams(location.search).get('finrow') === '1';
+      renderer.toneMappingExposure = deadxMode ? (mobileGfx ? 0.80 : 0.84) : 1.0; // v12.0.85: Dead Exchange moody exposure
     }
     document.body.insertBefore(renderer.domElement, document.body.firstChild);
 
@@ -175,20 +178,21 @@
     addEventListener('keyup', e => keys[e.code] = false);
 
     // v9.2 lighting foundation — sun / hemi / fill / rim / faction accents (quality-scaled)
-    const hemi = new THREE.HemisphereLight(0xb4cbe6, 0x3a3222, 0.52); // v10 sky-blue / earth bounce
+    const deadxRig = new URLSearchParams(location.search).get('deadx') === '1' || new URLSearchParams(location.search).get('finrow') === '1';
+    const hemi = new THREE.HemisphereLight(deadxRig ? 0x627890 : 0xb4cbe6, deadxRig ? 0x131a21 : 0x3a3222, deadxRig ? 0.36 : 0.52);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffdcae, 2.3);
-    sun.position.set(-38, 36, 18); // v10: lower golden-hour key → longer readable shadows
+    const sun = new THREE.DirectionalLight(deadxRig ? 0xc8d9ea : 0xffdcae, deadxRig ? 2.15 : 2.3);
+    sun.position.set(deadxRig ? -42 : -38, deadxRig ? 30 : 36, deadxRig ? 22 : 18); // deeper shadows in Dead Exchange
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     // v9.4.5: tighter shadow frustum — fewer casters in map, close visuals intact
     sun.shadow.camera.left = -48; sun.shadow.camera.right = 48; sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
     sun.shadow.camera.near = 5; sun.shadow.camera.far = 130; sun.shadow.bias = -.0006; sun.shadow.normalBias = 0.045; sun.shadow.radius = 3;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x7aa0c8, 0.26);
+    const fill = new THREE.DirectionalLight(deadxRig ? 0x3b4f66 : 0x7aa0c8, deadxRig ? 0.16 : 0.26);
     fill.position.set(38, 16, -30);
     scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xffe6c4, 0.2);
+    const rim = new THREE.DirectionalLight(deadxRig ? 0x7d99b5 : 0xffe6c4, deadxRig ? 0.16 : 0.2);
     rim.position.set(12, 28, 40);
     scene.add(rim);
 
@@ -220,11 +224,74 @@
       ? LUNCBattle.postfx.init({ THREE, renderer })
       : null;
     function drawFrame() {
+      // v11.3: medics run after the sim step so their position overrides win this frame
+      if (window.LUNCBattle && LUNCBattle.medics) { try { LUNCBattle.medics.update(); } catch (e) { if (!drawFrame._mdErr) { drawFrame._mdErr = 1; console.warn('[medics]', e); } } }
       // v11: realistic unit skin layer (visual only) — sync instanced models to unit transforms
       if (window.LUNCBattle && LUNCBattle.v11 && LUNCBattle.v11.update) {
         try { LUNCBattle.v11.update(); } catch (e) { if (!drawFrame._v11Err) { drawFrame._v11Err = 1; console.warn('[v11]', e); } }
       }
-      if (postfx && postfx.isActive()) postfx.render(scene, camera);
+      if (window.LUNCBattle && LUNCBattle.fires && LUNCBattle.fires.update) {   // v12.0.19 fires that burn out over minutes
+        try { LUNCBattle.fires.update(); } catch (e) { if (!drawFrame._fireErr) { drawFrame._fireErr = 1; console.warn('[fires]', e); } }
+      }
+      if (window.LUNCBattle && LUNCBattle.tracks && LUNCBattle.tracks.update) {   // v12.0.36 tread marks that persist under vehicles
+        try { LUNCBattle.tracks.update(); } catch (e) { if (!drawFrame._trkErr) { drawFrame._trkErr = 1; console.warn('[tracks]', e); } }
+      }
+      if (window.LUNCBattle && LUNCBattle.contactShadows && LUNCBattle.contactShadows.update) {   // v12.0.72 sun-angle contact shadows under the armies
+        try { LUNCBattle.contactShadows.update(); } catch (e) { if (!drawFrame._csErr) { drawFrame._csErr = 1; console.warn('[contact-shadows]', e); } }
+      }
+      if (window.LUNCBattle && LUNCBattle.rainMud && LUNCBattle.rainMud.update) {   // v12.0.57 rain and mud on the armies, puddles
+        try { LUNCBattle.rainMud.update(); } catch (e) { if (!drawFrame._mudErr) { drawFrame._mudErr = 1; console.warn('[rain-mud]', e); } }
+      }
+      if (window.LUNCBattle && LUNCBattle.craters && LUNCBattle.craters.update) {
+        try { LUNCBattle.craters.update(); } catch (e) { if (!drawFrame._crErr) { drawFrame._crErr = 1; console.warn('[craters]', e); } }
+      }
+      // v12 (starter): GLB skins for structures + aircraft (visual only, procedural fallback)
+      if (window.LUNCBattle && LUNCBattle.v12 && LUNCBattle.v12.update) {
+        try { LUNCBattle.v12.update(); } catch (e) { if (!drawFrame._v12Err) { drawFrame._v12Err = 1; console.warn('[v12]', e); } }
+      }
+      // v12: theaters of war (wide world, naval + air theaters, fly camera); visual sim only
+      if (window.LUNCBattle && LUNCBattle.theaters && LUNCBattle.theaters.update) {
+        try { LUNCBattle.theaters.update(); } catch (e) { if (!drawFrame._thErr) { drawFrame._thErr = 1; console.warn('[theaters]', e); } }
+        if (LUNCBattle.wind) { try { LUNCBattle.wind.update(); } catch (e) { if (!drawFrame._wdErr) { drawFrame._wdErr = 1; console.warn('[wind]', e); } } }   // v12.0.64 shared wind + windsocks
+        if (LUNCBattle.hqBanners) { try { LUNCBattle.hqBanners.update(); } catch (e) { if (!drawFrame._hbErr) { drawFrame._hbErr = 1; console.warn('[hqBanners]', e); } } }   // v12.0.32
+        if (LUNCBattle.navalDetail) { try { LUNCBattle.navalDetail.update(); } catch (e) { if (!drawFrame._ndErr) { drawFrame._ndErr = 1; console.warn('[navalDetail]', e); } } }   // v12.0.30
+        if (LUNCBattle.v12extras) { try { LUNCBattle.v12extras.update(); } catch (e) { if (!drawFrame._exErr) { drawFrame._exErr = 1; console.warn('[v12-extras]', e); } } }
+        if (LUNCBattle.skyLight) { try { LUNCBattle.skyLight.update(); } catch (e) { if (!drawFrame._skyErr) { drawFrame._skyErr = 1; console.warn('[skylight]', e); } } }   // v12.0.51 sun path, sky colour, night lights
+        if (LUNCBattle.uav) { try { LUNCBattle.uav.update(); } catch (e) { if (!drawFrame._uavErr) { drawFrame._uavErr = 1; console.warn('[uav]', e); } } }
+        if (LUNCBattle.asw) { try { LUNCBattle.asw.update(); } catch (e) { if (!drawFrame._aswErr) { drawFrame._aswErr = 1; console.warn('[asw]', e); } } }
+        if (LUNCBattle.ridge) { try { LUNCBattle.ridge.update(); } catch (e) { if (!drawFrame._ridgeErr) { drawFrame._ridgeErr = 1; console.warn('[ridge]', e); } } }
+        if (LUNCBattle.supply) { try { LUNCBattle.supply.update(); } catch (e) { if (!drawFrame._supErr) { drawFrame._supErr = 1; console.warn('[supply]', e); } } }
+        if (LUNCBattle.economy) { try { LUNCBattle.economy.update(); } catch (e) { if (!drawFrame._ecoErr) { drawFrame._ecoErr = 1; console.warn('[economy]', e); } } }
+        if (LUNCBattle.tech) { try { LUNCBattle.tech.update(); } catch (e) { if (!drawFrame._techErr) { drawFrame._techErr = 1; console.warn('[tech]', e); } } }
+        if (LUNCBattle.hqUpgrades) { try { LUNCBattle.hqUpgrades.update(); } catch (e) { if (!drawFrame._hquErr) { drawFrame._hquErr = 1; console.warn('[hq-upgrades]', e); } } }   // v12.0.80
+        if (LUNCBattle.flares) { try { LUNCBattle.flares.update(); } catch (e) { if (!drawFrame._flrErr) { drawFrame._flrErr = 1; console.warn('[flares]', e); } } }   // v12.0.81
+        if (LUNCBattle.forts) { try { LUNCBattle.forts.update(); } catch (e) { if (!drawFrame._fortErr) { drawFrame._fortErr = 1; console.warn('[forts]', e); } } }
+        if (LUNCBattle.lines) { try { LUNCBattle.lines.update(); } catch (e) { if (!drawFrame._lnErr) { drawFrame._lnErr = 1; console.warn('[lines]', e); } } }
+        if (LUNCBattle.squads) { try { LUNCBattle.squads.update(); } catch (e) { if (!drawFrame._sqErr) { drawFrame._sqErr = 1; console.warn('[squads]', e); } } }
+        if (LUNCBattle.smoke) { try { LUNCBattle.smoke.update(); } catch (e) { if (!drawFrame._smkErr) { drawFrame._smkErr = 1; console.warn('[smoke]', e); } } }   // v12.0.65 smoke screens
+        if (LUNCBattle.soundscape) { try { LUNCBattle.soundscape.update(); } catch (e) { if (!drawFrame._sndErr) { drawFrame._sndErr = 1; console.warn('[soundscape]', e); } } }
+        if (LUNCBattle.wxCombat) { try { LUNCBattle.wxCombat.update(); } catch (e) { if (!drawFrame._wxErr) { drawFrame._wxErr = 1; console.warn('[wx-combat]', e); } } }
+        if (LUNCBattle.fow) { try { LUNCBattle.fow.update(); } catch (e) { if (!drawFrame._fowErr) { drawFrame._fowErr = 1; console.warn('[fow]', e); } } }
+        if (LUNCBattle.fowGhosts) { try { LUNCBattle.fowGhosts.update(); } catch (e) { if (!drawFrame._fghErr) { drawFrame._fghErr = 1; console.warn('[fow-ghosts]', e); } } }   // v12.0.82
+        if (LUNCBattle.contacts) { try { LUNCBattle.contacts.update(); } catch (e) { if (!drawFrame._ctErr) { drawFrame._ctErr = 1; console.warn('[contacts]', e); } } }   // v12.0.83
+        if (LUNCBattle.powerups) { try { LUNCBattle.powerups.update(); } catch (e) { if (!drawFrame._puErr) { drawFrame._puErr = 1; console.warn('[powerups]', e); } } }   // v12.0.42
+        if (LUNCBattle.brevity) { try { LUNCBattle.brevity.update(); } catch (e) { if (!drawFrame._bErr) { drawFrame._bErr = 1; console.warn('[brevity]', e); } } }   // v12.0.40
+        if (LUNCBattle.voice) { try { LUNCBattle.voice.update(); } catch (e) { if (!drawFrame._vErr) { drawFrame._vErr = 1; console.warn('[voice]', e); } } }
+        if (LUNCBattle.baseInvasion) { try { LUNCBattle.baseInvasion.update(); } catch (e) { if (!drawFrame._invErr) { drawFrame._invErr = 1; console.warn('[invasion]', e); } } }
+      }
+      if (window.LUNCBattle && LUNCBattle.dustTrails && LUNCBattle.dustTrails.update) {   // v12.0.74 dust off moving armour + rotor downwash (after wind / rain-mud)
+        try { LUNCBattle.dustTrails.update(); } catch (e) { if (!drawFrame._dtErr) { drawFrame._dtErr = 1; console.warn('[dust-trails]', e); } }
+      }
+      if (window.LUNCBattle && LUNCBattle.lightShafts && LUNCBattle.lightShafts.update) {   // v12.0.73 volumetric light shafts at night — after skyLight + baseInvasion so the beams match this frame's searchlight sweep
+        try { LUNCBattle.lightShafts.update(); } catch (e) { if (!drawFrame._lsErr) { drawFrame._lsErr = 1; console.warn('[light-shafts]', e); } }
+      }
+      // v11.3: Mini Nuke cinematic owns the camera while active (runs even while paused)
+      if (window.LUNCBattle && LUNCBattle.cutscene && LUNCBattle.cutscene.isActive()) {
+        try { LUNCBattle.cutscene.update(); } catch (e) { console.warn('[cutscene]', e); LUNCBattle.cutscene.skip(); }
+      }
+      if (window.LUNCBattle && LUNCBattle.photoMode && LUNCBattle.photoMode.isActive && LUNCBattle.photoMode.isActive()) {
+        LUNCBattle.photoMode.render(renderer, scene, camera);
+      } else if (postfx && postfx.isActive()) postfx.render(scene, camera);
       else renderer.render(scene, camera);
     }
 
@@ -403,7 +470,7 @@
               distScale = distScale * distScale;
             }
             try {
-              if (LUNCBattle.sfx) LUNCBattle.sfx.explosion((power || 1) * (kind === 'bomb' ? 1.5 : 1), 1 - Math.sqrt(Math.max(0, distScale)));
+              if (LUNCBattle.sfx) LUNCBattle.sfx.explosion((power || 1) * (kind === 'bomb' ? 1.5 : 1), 1 - Math.sqrt(Math.max(0, distScale)), info ? { x: info.x || 0, y: info.y || 0, z: info.z || 0 } : null);   // v12.0.39 positional
             } catch (_) {}
             if (distScale < 0.08) return;
             const add = Math.min(0.42, (amp || 0) * Math.min(1.2, power || 1) * distScale);
@@ -444,20 +511,44 @@
       );
     }
 
-    function rebuildUnits() {
-      disposeArmy(bulls); disposeArmy(bears);
+    // v11.1: counts() is the unchanged market-driven army-size math, hoisted so the
+    // diffed path and the full (token-switch) path share it byte-for-byte.
+    // v11.3: ground budget by tier (ULTRA/HIGH 500 · MEDIUM 250 · LOW/mobile 110; ?units=N override).
+    // The MARKET still decides the split: each side's share = its order-book wall / (buy + sell walls).
+    const unitsOverride = (function () { const v = parseInt(new URLSearchParams(location.search).get('units'), 10); return v > 0 ? Math.min(2000, v) : 0; })();
+    function groundBudget() {
+      if (unitsOverride) return unitsOverride;
+      let t = 'HIGH'; try { t = LUNCBattle.quality.getEffectiveName(); } catch (_) {}
+      const wide = !(LUNCBattle.config.layout && LUNCBattle.config.layout.wide === false);
+      // v12.0.101 demo perf budgets: ULTRA 560 · HIGH 420 · MEDIUM 240 · LOW/mobile 120 (?wide=0 → compact)
+      if (innerWidth < 760 || t === 'LOW') return wide ? 120 : 90;
+      if (t === 'MEDIUM') return wide ? 240 : 160;
+      return wide ? (t === 'ULTRA' ? 560 : 420) : 260;
+    }
+    function armyCounts(wall) {
       const mobile=innerWidth<760;
-      // v9.4.4 denser armies (LOD keeps perf sane)
-      const maxInf=mobile?28:52, maxArmor=mobile?9:18, maxArt=mobile?5:9;
       const maxHeli=mobile?2:4, maxJet=mobile?1:3;
-      const counts = wall => ({
-        inf: Math.min(maxInf, Math.max(14,Math.round(14+wall*5.2))),
-        armor: Math.min(maxArmor,Math.max(4,Math.round(3+wall*1.85))),
-        art: Math.min(maxArt,Math.max(2,Math.round(2+wall*.95))),
+      const tot = Math.max(1e-6, (+buyWall||0) + (+sellWall||0));
+      const share = Math.min(0.8, Math.max(0.2, (+wall||0) / tot || 0.5));
+      const n = Math.max(24, Math.round(groundBudget() * share));
+      return {
+        inf: Math.round(n*0.66),
+        armor: Math.max(4, Math.round(n*0.22)),
+        art: Math.max(2, Math.round(n*0.12)),
         heli: Math.min(maxHeli, Math.max(mobile?1:2, Math.round((mobile?1:2)+wall*0.35))),
         jet: Math.min(maxJet, Math.max(mobile?1:1, Math.round((mobile?1:1)+wall*0.28)))
-      });
-      const bc=counts(buyWall), rc=counts(sellWall);
+      };
+    }
+    let lastArmyKey = '';
+    const armyStats = { full: 0, diffs: 0, skips: 0, changed: 0 };
+    function armyKey(bc, rc) {
+      return [bc.inf,bc.armor,bc.art,bc.heli,bc.jet,rc.inf,rc.armor,rc.art,rc.heli,rc.jet,
+        sceneIncludes('ground')&&!cFlags.groundOff?1:0, sceneIncludes('air')&&!cFlags.airOff?1:0].join(',');
+    }
+    // Full rebuild: startup, token switch (colors change), forced GLTF swap.
+    function rebuildUnits() {
+      disposeArmy(bulls); disposeArmy(bears);
+      const bc=armyCounts(buyWall), rc=armyCounts(sellWall);
       if (unitsApi && sceneIncludes('ground') && !cFlags.groundOff) {
         unitsApi.spawnFormation(-1, tokens[current].color, bc, bulls);
         unitsApi.spawnFormation(1, 0xe4675f, rc, bears);
@@ -466,9 +557,34 @@
         unitsApi.spawnAirWing(-1, tokens[current].color, bc, bulls);
         unitsApi.spawnAirWing(1, 0xe4675f, rc, bears);
       }
+      lastArmyKey = armyKey(bc, rc);
+      armyStats.full++;
       lastRebuild=Date.now();
     }
+    // v11.1: periodic path. No teardown; only the delta is added/removed, and
+    // nothing at all happens unless the market-driven counts actually changed.
+    function syncArmyCounts() {
+      const bc=armyCounts(buyWall), rc=armyCounts(sellWall);
+      const key = armyKey(bc, rc);
+      lastRebuild=Date.now();
+      if (key === lastArmyKey) { armyStats.skips++; return 0; }
+      if (!unitsApi || !unitsApi.updateArmy) { rebuildUnits(); return -1; }
+      const opts = { ground: sceneIncludes('ground') && !cFlags.groundOff, air: !!unitsApi.spawnAirWing && sceneIncludes('air') && !cFlags.airOff };
+      let n = unitsApi.updateArmy(-1, tokens[current].color, bc, bulls, opts);
+      n += unitsApi.updateArmy(1, 0xe4675f, rc, bears, opts);
+      lastArmyKey = key;
+      armyStats.diffs++; armyStats.changed += n;
+      return n;
+    }
     rebuildUnits();
+    // v12.0.101 perf: merge static scenery groups by material after add-ons finish mounting
+    setTimeout(function () {
+      try {
+        if (window.LUNCBattle && LUNCBattle.lod && LUNCBattle.lod.mergeStaticScenery) {
+          LUNCBattle.lod.mergeStaticScenery(scene, THREE);
+        }
+      } catch (_) {}
+    }, 2200);
 
     // v9.3: progressive background preload of tiny asset set (does not block first paint).
     // Hot-swap of live units skipped — next rebuildUnits may pick up ready GLBs safely.
@@ -478,8 +594,7 @@
         'unit.bull.armor', 'unit.bear.armor',
         'unit.bull.artillery', 'unit.bear.artillery',
         'structure.bull.hq', 'structure.bear.hq',
-        'prop.crate', 'prop.barrel', 'prop.rock',
-        'unit.bull.missing_demo'
+        'prop.crate', 'prop.barrel', 'prop.rock'
       ];
       // Defer to next macrotask so first frame paints procedural scene
       setTimeout(function () {
@@ -513,7 +628,7 @@
           getFrontlineX: function () {
             return priceTerritoryApi ? priceTerritoryApi.getFrontlineX() : targetX;
           },
-          getWorldBounds: { minX: -70, maxX: 70, minZ: -45, maxZ: 45 }
+          getWorldBounds: ((LUNCBattle.config.layout && LUNCBattle.config.layout.wide) ? { minX: -130, maxX: 130, minZ: -62, maxZ: 62 } : { minX: -70, maxX: 70, minZ: -45, maxZ: 45 })
         })
       : null;
     if (!cameraCtrl) console.error('[LUNCBattle] camera.js failed to load');
@@ -522,7 +637,7 @@
       ? LUNCBattle.minimap.createApi({
           mobile: mobileGfx,
           drawHz: (LUNCBattle.quality && LUNCBattle.quality.getEffectivePreset) ? LUNCBattle.quality.getEffectivePreset().minimapHz : 10,
-          worldBounds: { minX: -70, maxX: 70, minZ: -45, maxZ: 45 },
+          worldBounds: ((LUNCBattle.config.layout && LUNCBattle.config.layout.wide) ? { minX: -130, maxX: 130, minZ: -62, maxZ: 62 } : { minX: -70, maxX: 70, minZ: -45, maxZ: 45 }),
           getFrontlineX: function () {
             return priceTerritoryApi ? priceTerritoryApi.getFrontlineX() : targetX;
           },
@@ -566,7 +681,8 @@
     }
 
     function updateStatusUI() {
-      const priceLabel = priceSource===SRC.GECKO?'CoinGecko'
+      const priceLabel = priceSource===SRC.HOST?(remoteMkt.label + ' via host')
+        :priceSource===SRC.GECKO?'CoinGecko'
         :priceSource===SRC.BINANCE?'Binance'
         :priceSource===SRC.LLAMA?'DefiLlama'
         :priceSource===SRC.API?'Backend API'
@@ -576,7 +692,7 @@
       if (depthSource===SRC.BINANCE) depthLabel = 'Binance depth (LIVE)';
       else if (depthSource===SRC.API) depthLabel = (depthVendorLabel || 'Backend API') + ' depth (LIVE)';
       else depthLabel = 'Estimated walls (NOT live order book)';
-      const live = priceSource!==SRC.SIM;
+      const live = priceSource===SRC.HOST ? remoteMkt.live : priceSource!==SRC.SIM;
       const build = (window.LUNCBattle && LUNCBattle.config && LUNCBattle.config.BUILD) || '';
       const dm = $('dataMode');
       if (dm) {
@@ -590,7 +706,7 @@
       if (window.LUNCBattle && LUNCBattle.ui) {
         LUNCBattle.ui.lastDepthSourceLabel = depthLabel;
         if (typeof LUNCBattle.ui.updateHealthInput === 'function') {
-          const reconnecting = !!(reconnectAttempts > 0 && (!spotWs || spotWs.readyState !== 1)
+          const reconnecting = priceSource !== SRC.HOST && !!(reconnectAttempts > 0 && (!spotWs || spotWs.readyState !== 1)
             && tokens[current] && tokens[current].symbol);
           LUNCBattle.ui.updateHealthInput({
             priceLive: live,
@@ -614,18 +730,19 @@
 
     function applySpot(next,source) {
       if(!(next>0)) return;
+      if (remoteMkt.on && source!==SRC.HOST) return;   // following the host's market: ignore our own feeds
       // Prefer live exchange ticks; allow Llama/Gecko to refresh when Binance is stale or absent
       const binanceFresh = priceSource===SRC.BINANCE && (Date.now()-lastPriceTs) < 15000;
       if (binanceFresh && source!==SRC.BINANCE) return;
       lastPrice=price; price=next; lastPriceTs=Date.now();
       priceHistory.push(price); if(priceHistory.length>48) priceHistory.shift();
       priceSource=source;
-      isLive = source!==SRC.SIM;
+      isLive = source===SRC.HOST ? remoteMkt.live : source!==SRC.SIM;
       if (priceTerritoryApi) {
-        const truth = source===SRC.SIM
+        const truth = !isLive
           ? ((window.LUNCBattle&&LUNCBattle.DataTruth&&LUNCBattle.DataTruth.SIMULATED)||'SIMULATED')
           : ((window.LUNCBattle&&LUNCBattle.DataTruth&&LUNCBattle.DataTruth.LIVE)||'LIVE');
-        const label = source===SRC.GECKO?'CoinGecko':source===SRC.BINANCE?'Binance'
+        const label = source===SRC.HOST?(remoteMkt.label + ' via host'):source===SRC.GECKO?'CoinGecko':source===SRC.BINANCE?'Binance'
           :source===SRC.LLAMA?'DefiLlama':source===SRC.API?'Backend API'
           :source===SRC.BRIDGE?'Backend API':'Simulation';
         priceTerritoryApi.updateCurrentPrice(price, { truth: truth, sourceLabel: label });
@@ -690,7 +807,10 @@
       fetchLlama(); fetchGecko(); fetchMarketContext(); updateStatusUI();
     }
     document.querySelectorAll('.token-btn').forEach(btn=>btn.addEventListener('click',()=>setToken(btn.dataset.token)));
-    setInterval(()=>$('utc').textContent='UTC '+new Date().toISOString().slice(11,19),1000);
+    // v11.1: clock text updated from the frame loop (see animate) instead of its own timer
+    let utcLastSec = -1;
+    function tickUtcClock() { const sec = Math.floor(Date.now() / 1000); if (sec !== utcLastSec) { utcLastSec = sec; $('utc').textContent='UTC '+new Date().toISOString().slice(11,19); } }
+    setInterval(function () { if (document.hidden) tickUtcClock(); }, 1000);
 
     // -------------------- Data layer --------------------
     let spotWs=null, futWs=null, reconnectTimer=null, reconnectAttempts=0, geckoTimer=null;
@@ -724,12 +844,15 @@
       }
     }
 
+    let geckoFails = 0, geckoBackoffUntil = 0, geckoWarned = false;
     async function fetchGecko() {
+      if (Date.now() < geckoBackoffUntil) return false;
       const t=tokens[current]; if(!t.gecko) return false;
       try {
         const u='https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(t.gecko)+'&vs_currencies=usd&include_24hr_vol=true&include_24hr_change=true&include_market_cap=true';
         const r=await fetch(u,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
         const d=await r.json(), coin=d[t.gecko]; if(!coin||!(coin.usd>0)) throw new Error('No price');
+        geckoFails = 0; geckoBackoffUntil = 0; geckoWarned = false;
         reportQFeed('coingecko', 'LIVE', 'simple/price');
         applySpot(coin.usd,SRC.GECKO);
         if(coin.usd_market_cap>0) $('marketCap').textContent=fmtUsd(coin.usd_market_cap);
@@ -746,23 +869,30 @@
             LUNCBattle.ui.setPriceChange(coin.usd_24h_change, LUNCBattle.DataTruth.LIVE);
           }
         }
-        // Estimated walls only when no live book — clearly ESTIMATED, never labeled Binance
+        // Estimated walls only when no live book — clearly ESTIMATED, never labeled Binance.
+        // Deterministic: same volume + price always yields the same walls (no Math.random).
         if(depthSource!==SRC.BINANCE && depthSource!==SRC.API) {
           const vol=coin.usd_24h_vol||5e6, base=Math.max(.7,Math.min(5,vol/3.5e6));
-          buyWall=base*(.92+Math.random()*.18); sellWall=base*(.90+Math.random()*.2);
+          const seed = Math.abs(Math.sin((vol || 1) * 0.000001 + (price || 1) * 1000));
+          buyWall=base*(0.92 + seed * 0.18);
+          sellWall=base*(0.90 + (1 - seed) * 0.20);
           depthVendorLabel = 'Estimated (CoinGecko vol proxy)';
         }
         updateStatusUI(); return true;
       } catch(e){
-        console.warn('[CoinGecko]',e.message||e);
+        geckoFails++;
         const m = String(e.message||e);
         const http = /HTTP\s+(\d+)/i.exec(m);
-        reportQFeed('coingecko', classifyFeedHttp(http ? http[1] : 0, m), m);
+        const waitMs = geckoFails >= 2 ? Math.min(900000, 300000 * (geckoFails - 1)) : 30000;
+        geckoBackoffUntil = Date.now() + waitMs;
+        if (!geckoWarned) { geckoWarned = true; console.info('[CoinGecko] unavailable/CORS — backing off quietly to fallback feeds'); }
+        reportQFeed('coingecko', classifyFeedHttp(http ? http[1] : 0, m), 'backoff');
         return false;
       }
     }
 
     async function fetchMarketContext() {
+      if (Date.now() < geckoBackoffUntil) return;
       const t=tokens[current]; if(!t.gecko) return;
       try {
         const r=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+encodeURIComponent(t.gecko),{cache:'no-store'});
@@ -890,6 +1020,32 @@
     }
 
     /** Merge depth20 snapshot into a deeper local book without wiping far levels. */
+    // ---- v11.1 book-apply throttle (application rate only; values unchanged) ----
+    const BOOK_APPLY_MS = 125; // 8 Hz
+    let bookPendingMid = 0, bookPending = false, bookLastApply = 0, bookTimer = 0, statusPending = false;
+    const bookStats = { msgs: 0, applies: 0 };
+    function bookMid() {
+      let hb = -Infinity, la = Infinity, nb = 0, na = 0;
+      for (const k in localBids) { const v = +k; if (v > hb) hb = v; nb++; }
+      for (const k in localAsks) { const v = +k; if (v < la) la = v; na++; }
+      return (nb && na) ? (hb + la) / 2 : 0;
+    }
+    function flushBook() {
+      bookTimer = 0;
+      if (bookPending) {
+        bookPending = false; bookLastApply = performance.now(); bookStats.applies++;
+        applyLiveBook(bookPendingMid, 'binance', 'Binance');
+      }
+      if (statusPending) { statusPending = false; updateStatusUI(); }
+    }
+    function scheduleBookFlush() {
+      if (bookTimer) return;
+      const wait = Math.max(0, BOOK_APPLY_MS - (performance.now() - bookLastApply));
+      bookTimer = setTimeout(flushBook, wait);
+    }
+    function queueBookApply(mid) { bookStats.msgs++; bookPendingMid = mid; bookPending = true; scheduleBookFlush(); }
+    function queueStatusUI() { statusPending = true; scheduleBookFlush(); }
+
     function mergeDepth20IntoLocal(bids, asks) {
       if (!bids.length || !asks.length) return;
       const bidPrices = bids.map(l => +l[0]).filter(p => p > 0);
@@ -954,11 +1110,15 @@
               } else {
                 mergeDepth20IntoLocal(msg.bids, msg.asks);
               }
-              const midPx = price > 0 ? price : ((Object.keys(localBids).length && Object.keys(localAsks).length) ? (Math.max(...Object.keys(localBids).map(Number))+Math.min(...Object.keys(localAsks).map(Number)))/2 : 0);
-              applyLiveBook(midPx || price, 'binance', 'Binance');
+              // v11.1: book state is still merged on EVERY message (identical book). Only the
+              // pure, stateless applyLiveBook() + DOM status refresh are coalesced to <=8 Hz;
+              // the flush uses the exact mid captured from the newest message, so the final
+              // LIVE values equal what the unthrottled code would have shown.
+              const midPx = price > 0 ? price : bookMid();
+              queueBookApply(midPx || price);
               lastDepthTs=Date.now(); depthSource=SRC.BINANCE; depthVendorLabel='Binance';
             }
-            updateStatusUI();
+            queueStatusUI();
           } catch(_) {}
         };
         spotWs.onclose=()=>{
@@ -1046,8 +1206,13 @@
     function scheduleReconnect(symbol,futuresSymbol=null) {
       if(reconnectTimer) return;
       reconnectAttempts++;
-      reportQFeed('binanceWs', 'RECONNECTING', 'attempt ' + reconnectAttempts);
-      const delay=Math.min(20000,2000*Math.pow(1.5,reconnectAttempts));
+      // v12.0.102: stop spamming Binance WS after 3 failed attempts (e.g. HTTP 451 geo-block); REST fallback stays active
+      if (reconnectAttempts > 3) {
+        reportQFeed('binanceWs', 'UNAVAILABLE', 'ws blocked/offline — using REST fallback');
+        return;
+      }
+      reportQFeed('binanceWs', 'RECONNECTING', 'attempt ' + reconnectAttempts + '/3');
+      const delay = Math.min(45000, 5000 * Math.pow(3, reconnectAttempts - 1));
       reconnectTimer=setTimeout(()=>{reconnectTimer=null; if(tokens[current].symbol===symbol)connectBinance(symbol,futuresSymbol);},delay);
     }
 
@@ -1183,7 +1348,7 @@
       }
 
       if (priceTerritoryApi) {
-        const truth = priceSource===SRC.SIM
+        const truth = (priceSource===SRC.SIM || (priceSource===SRC.HOST && !remoteMkt.live))
           ? ((window.LUNCBattle&&LUNCBattle.DataTruth&&LUNCBattle.DataTruth.SIMULATED)||'SIMULATED')
           : ((window.LUNCBattle&&LUNCBattle.DataTruth&&LUNCBattle.DataTruth.LIVE)||'LIVE');
         priceTerritoryApi.updateCurrentPrice(price, { truth: truth, sourceLabel: priceSource });
@@ -1221,7 +1386,7 @@
         });
       }
 
-      if(Date.now()-lastRebuild>7000 && Math.random()<.17) rebuildUnits();
+      if(Date.now()-lastRebuild>7000) syncArmyCounts(); // v11.1: diffed, no timer teardown
       if(!isLive&&t.hasBurns&&Math.random()<.055){
         pushFeed('Simulated burn flare · not a chain event','burn');
         if (effectsApi && effectsApi.playBurnFX) {
@@ -1244,7 +1409,15 @@
         playBurn();
       }
     }
-    setInterval(updateBattleLogic,760);
+    // v11.1: logic tick is driven from the rAF loop (frame-aligned, same 760 ms cadence).
+    // A watchdog interval keeps it running when rAF is suspended (background tab).
+    let logicAcc = 0, logicLastRun = performance.now();
+    function runBattleLogic() { logicLastRun = performance.now(); updateBattleLogic(); }
+    function stepBattleLogic(wallDtSec) {
+      logicAcc += Math.min(wallDtSec, 1) * 1000;
+      if (logicAcc >= 760) { logicAcc = Math.min(logicAcc - 760, 760); runBattleLogic(); }
+    }
+    setInterval(function () { if (performance.now() - logicLastRun > 1600) { logicAcc = 0; runBattleLogic(); } }, 800);
 
     // -------------------- v9.4.11 jet attack choreography --------------------
     let jetRunSeq = 1;
@@ -1818,6 +1991,7 @@
       const type=u.userData.type|0;
       // v9.4.11: jets fire ONLY from RELEASE phase via fireJetWeapon (runId-synced)
       if (type === 4 || type === 3) return false;
+      if (u.userData.wounded || u.userData.evac) return false;   // v12.0.68: casualties (down, in CASEVAC / MEDEVAC) don't fire
       u.userData.shot-=dt;
       if(u.userData.shot>0) return false;
       const isAir = type===3 || u.userData.air;
@@ -1828,8 +2002,20 @@
       const chance = isAir ? 0.48 : 0.42;
       if(rangeOk && Math.random()<chance) {
         const side=u.userData.side;
-        const toX=targetX + (isAir ? (Math.random()-.5)*10 : side*(Math.random()*5-2.5));
-        const z=u.position.z+(Math.random()-.5)*(isAir?8:4);
+        let toX=targetX + (isAir ? (Math.random()-.5)*10 : side*(Math.random()*5-2.5));
+        let z=u.position.z+(Math.random()-.5)*(isAir?8:4);
+        // v12.0.43: army line of sight — rifles/MBTs engage a visible enemy or hold; SPGs scatter without a spotter
+        const ALOS = !isAir && window.LUNCBattle && LUNCBattle.armyLos && LUNCBattle.armyLos.isEnabled() ? LUNCBattle.armyLos : null;
+        if (ALOS) {
+          if (type===0 || type===1) {
+            const aim = ALOS.direct(u, type);
+            if (aim.mode === 'hold') { u.userData.shot = 0.6; return false; }
+            if (aim.mode === 'engage') { toX = aim.x; z = aim.z; }
+          } else if (type===2) {
+            const m = ALOS.indirect(u, toX, z);
+            if (m > 1) { toX += (Math.random()-.5)*5*(m-1); z += (Math.random()-.5)*5*(m-1); }
+          }
+        }
         let kind, power;
         if (type===3) { kind = Math.random() < 0.55 ? 'rocket' : 'tracer'; power = kind==='rocket' ? 0.9 : 0.55; }
         else if (type===2) { kind='arty'; power=1.15; }
@@ -1839,7 +2025,7 @@
         const muz = muzzleWorld(u);
         if (kind === 'tracer' && window.LUNCBattle && LUNCBattle.sfx && Math.random() < 0.35) {
           const ddx = camera.position.x - muz.x, ddz = camera.position.z - muz.z;
-          LUNCBattle.sfx.gunfire(Math.min(1, Math.sqrt(ddx * ddx + ddz * ddz) / 90));
+          LUNCBattle.sfx.gunfire(Math.min(1, Math.sqrt(ddx * ddx + ddz * ddz) / 90), { x: muz.x, y: muz.y, z: muz.z });   // v12.0.39 positional
         }
         if (effectsApi && effectsApi.fireWeapon) {
           effectsApi.fireWeapon({
@@ -1873,13 +2059,34 @@
     const _ray = new THREE.Raycaster();
     const _ndc = new THREE.Vector2();
     LUNCBattle.engine = {
-      THREE: THREE, scene: scene, camera: camera, renderer: renderer, mobile: mobileGfx,
+      THREE: THREE, scene: scene, camera: camera, renderer: renderer, mobile: mobileGfx, controls: controls,
       terrainHeight: terrainHeight,
       getArmies: function () { return { bulls: bulls, bears: bears }; },
+      getBookStats: function () { return Object.assign({}, bookStats); },
+      getArmyStats: function () { return Object.assign({ key: lastArmyKey }, armyStats); },
+      armyCounts: armyCounts,
       getFrontlineX: function () { return priceTerritoryApi ? priceTerritoryApi.getFrontlineX() : targetX; },
       getPrice: function () { return price; },
       getToken: function () { return current; },
+      getTokenBase: function (sym) { return tokens[sym] ? tokens[sym].base : 0; },
       isPriceLive: function () { return priceSource !== SRC.SIM && isLive && (Date.now() - lastPriceTs) < 120000; },
+      getDisplayedRange: function () { return priceTerritoryApi && priceTerritoryApi.getDisplayedRange ? priceTerritoryApi.getDisplayedRange() : { low: rangeLow, high: rangeHigh }; },
+      getPriceSource: function () { return priceSource === SRC.HOST ? 'host' : priceSource; },
+      /** v12.0.53 online guest: follow (on) or release (off) the host's market. Release drops back to our own feeds. */
+      setRemoteMarket: function (on) {
+        on = !!on; if (on === remoteMkt.on) return;
+        remoteMkt.on = on;
+        if (!on && priceSource === SRC.HOST) { priceSource = SRC.SIM; isLive = false; lastPriceTs = Date.now(); updateStatusUI(); }
+      },
+      isRemoteMarket: function () { return remoteMkt.on; },
+      /** Host spot price (already validated by netplay): goes through the normal price path, truth kept as the host had it. */
+      pushRemoteSpot: function (p, live, label, lo, hi) {
+        if (!remoteMkt.on || !(p > 0) || !isFinite(p)) return false;
+        remoteMkt.live = !!live; remoteMkt.label = String(label || 'Host').slice(0, 20);
+        applySpot(p, SRC.HOST);
+        if (priceTerritoryApi && priceTerritoryApi.adoptRange && priceTerritoryApi.adoptRange(lo, hi)) { rangeLow = +lo; rangeHigh = +hi; }
+        updateStatusUI(); return true;
+      },
       getMomentum: function () { return momentum; },
       bullColor: function () { return tokens[current].color; },
       bearColor: function () { return 0xe4675f; },
@@ -1908,10 +2115,19 @@
         const p = v.clone().project(camera);
         return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight, behind: p.z > 1 };
       },
-      postfxState: function () { return postfx ? postfx.getState() : null; }
+      postfxState: function () { return postfx ? postfx.getState() : null; },
+      // v11.3: cutscene camera save/restore
+      getCameraTarget: function () { return controls.target.clone(); },
+      setCameraTarget: function (v) { controls.target.copy(v); controls.update(); }
     };
     if (LUNCBattle.v11 && LUNCBattle.v11.init) {
       try { LUNCBattle.v11.init(LUNCBattle.engine); } catch (e) { console.warn('[v11] init', e); }
+    }
+    if (LUNCBattle.craters && LUNCBattle.craters.init && ground) {
+      try { LUNCBattle.craters.init({ THREE, scene, ground }); } catch (e) { console.warn('[craters] init', e); }
+    }
+    if (LUNCBattle.v12 && LUNCBattle.v12.init) {
+      try { LUNCBattle.v12.init(LUNCBattle.engine); } catch (e) { console.warn('[v12] init', e); }
     }
 
     // -------------------- Animation --------------------
@@ -1951,12 +2167,16 @@
         wallDtSec = Math.max(0, (wallNowMs - animate._lastWallMs) / 1000);
       }
       animate._lastWallMs = wallNowMs;
+      try { stepBattleLogic(wallDtSec); tickUtcClock(); } catch (e) { if (!animate._logicErr) { animate._logicErr = 1; console.warn('[logic]', e); } }
       // Drain THREE.Clock so getDelta stays consistent if used elsewhere; do not feed it to PERF.
       clock.getDelta();
       const dt = Math.min(0.04, wallDtSec > 0 ? wallDtSec : 0.0167);
       // v10: player pause freezes the sim/FX but keeps camera + render alive (orbit while paused)
       const freezeSim = !!(stallMod && stallMod.flags && stallMod.flags.freeze) || engineState.paused;
       if (atmosphereApi) atmosphereApi.update(dt, performance.now() * 0.001, camera);
+      if (window.LUNCBattle && LUNCBattle.wetStreets) LUNCBattle.wetStreets.tick(dt);
+      if (window.LUNCBattle && LUNCBattle.finrow) LUNCBattle.finrow.tick(dt);
+      if (window.LUNCBattle && LUNCBattle.deadfire) LUNCBattle.deadfire.tick(dt);
       if (window.LUNCBattle && LUNCBattle.commander && LUNCBattle.commander.tick) {
         try { LUNCBattle.commander.tick(engineState.paused ? 0 : dt, wallDtSec); } catch (e) { if (!animate._cmdErr) { animate._cmdErr = 1; console.warn('[commander]', e); } }
       }
@@ -2000,6 +2220,8 @@
       }
 
       const now=performance.now()*.001;
+      // v12.0.14 realism pass 2 (armies) hooks — null with ?realism=0
+      const ARMY_RZ = (window.LUNCBattle && LUNCBattle.armyRealism && LUNCBattle.armyRealism.postTick) ? LUNCBattle.armyRealism : null;
       function tickAirCombat(u, side, dt, now) {
         const ud = u.userData;
         const type = ud.type | 0;
@@ -2042,6 +2264,12 @@
             ? u.userData.home.depth
             : (7.8 + rank * 6.2);
           let desired=targetX+side*depth;
+          // v11.2-ai: optional autonomous steering (cosmetic; applied BEFORE the frontline clamp)
+          if (window.LUNCBattle && LUNCBattle.ai && LUNCBattle.ai.steer) {
+            if (u.userData.rdDown) u.userData.shot = Math.max(u.userData.shot || 0, 1);
+            const ai = LUNCBattle.ai.steer(u, side, targetX, dt);
+            if (ai) { desired += ai.dx; u.position.z += (ai.z - u.position.z) * Math.min(1, dt * ai.rate * 0.6); }
+          }
           // Keep staging: bulls west / bears east; infantry may only slightly overrun frontline
           const maxOver = type===0 ? 2.4 : (type===1 ? 1.15 : 0.35);
           if (side < 0) desired = Math.min(desired, targetX - 0.85 + maxOver);
@@ -2054,7 +2282,9 @@
           else rate = contested ? 0.12 : 0.28; // arty mostly holds rear
           // Near desired + contested → idle more (slow crawl)
           if (contested && Math.abs(dx) < 1.2) rate *= 0.25;
-          const step = dx * Math.min(1, dt * rate);
+          let step = dx * Math.min(1, dt * rate);
+          // v12.0.14 realism (cosmetic): vehicles accelerate/brake toward the SAME desired X (front math untouched)
+          if (ARMY_RZ) step = ARMY_RZ.limitStep(u, type, step, dx, dt);
           const prevX = u.position.x;
           u.position.x += step;
           const speed = Math.abs(step) / Math.max(dt, 1e-4);
@@ -2073,7 +2303,9 @@
           }
           // v8.3: apply rootBob after tickUnit so infantry bob is same-frame
           u.position.y = terrainHeight(u.position.x, u.position.z) + (u.userData.rootBob || 0);
+          if (ARMY_RZ && type !== 0) ARMY_RZ.postTick(u, type, side, dt, now, targetX);
         });
+        if (ARMY_RZ) ARMY_RZ.separate(arr, dt);
       }
       function runUnits() {
         // Ground units only timed as "units"; air branch timed separately below.
@@ -2089,6 +2321,12 @@
               ? u.userData.home.depth
               : (7.8 + rank * 6.2);
             let desired = targetX + side * depth;
+            // v11.2-ai: optional autonomous steering (cosmetic; applied BEFORE the frontline clamp)
+            if (window.LUNCBattle && LUNCBattle.ai && LUNCBattle.ai.steer) {
+              if (u.userData.rdDown) u.userData.shot = Math.max(u.userData.shot || 0, 1);
+              const ai = LUNCBattle.ai.steer(u, side, targetX, dt);
+              if (ai) { desired += ai.dx; u.position.z += (ai.z - u.position.z) * Math.min(1, dt * ai.rate * 0.6); }
+            }
             const maxOver = type === 0 ? 2.4 : (type === 1 ? 1.15 : 0.35);
             if (side < 0) desired = Math.min(desired, targetX - 0.85 + maxOver);
             else desired = Math.max(desired, targetX + 0.85 - maxOver);
@@ -2098,7 +2336,8 @@
             else if (type === 1) rate = urgent ? 0.95 : contested ? 0.35 : 0.7;
             else rate = contested ? 0.12 : 0.28;
             if (contested && Math.abs(dx) < 1.2) rate *= 0.25;
-            const step = dx * Math.min(1, dt * rate);
+            let step = dx * Math.min(1, dt * rate);
+            if (ARMY_RZ) step = ARMY_RZ.limitStep(u, type, step, dx, dt);
             const prevX = u.position.x;
             u.position.x += step;
             u.userData.speed = Math.abs(step) / Math.max(dt, 1e-4);
@@ -2113,7 +2352,9 @@
               });
             }
             u.position.y = terrainHeight(u.position.x, u.position.z) + (u.userData.rootBob || 0);
+            if (ARMY_RZ && type !== 0) ARMY_RZ.postTick(u, type, side, dt, now, targetX);
           });
+          if (ARMY_RZ) ARMY_RZ.separate(arr, dt);
         }
         moveGround(bulls, -1); moveGround(bears, 1);
       }
