@@ -844,12 +844,15 @@
       }
     }
 
+    let geckoFails = 0, geckoBackoffUntil = 0, geckoWarned = false;
     async function fetchGecko() {
+      if (Date.now() < geckoBackoffUntil) return false;
       const t=tokens[current]; if(!t.gecko) return false;
       try {
         const u='https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(t.gecko)+'&vs_currencies=usd&include_24hr_vol=true&include_24hr_change=true&include_market_cap=true';
         const r=await fetch(u,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
         const d=await r.json(), coin=d[t.gecko]; if(!coin||!(coin.usd>0)) throw new Error('No price');
+        geckoFails = 0; geckoBackoffUntil = 0; geckoWarned = false;
         reportQFeed('coingecko', 'LIVE', 'simple/price');
         applySpot(coin.usd,SRC.GECKO);
         if(coin.usd_market_cap>0) $('marketCap').textContent=fmtUsd(coin.usd_market_cap);
@@ -877,15 +880,19 @@
         }
         updateStatusUI(); return true;
       } catch(e){
-        console.warn('[CoinGecko]',e.message||e);
+        geckoFails++;
         const m = String(e.message||e);
         const http = /HTTP\s+(\d+)/i.exec(m);
-        reportQFeed('coingecko', classifyFeedHttp(http ? http[1] : 0, m), m);
+        const waitMs = geckoFails >= 2 ? Math.min(900000, 300000 * (geckoFails - 1)) : 30000;
+        geckoBackoffUntil = Date.now() + waitMs;
+        if (!geckoWarned) { geckoWarned = true; console.info('[CoinGecko] unavailable/CORS — backing off quietly to fallback feeds'); }
+        reportQFeed('coingecko', classifyFeedHttp(http ? http[1] : 0, m), 'backoff');
         return false;
       }
     }
 
     async function fetchMarketContext() {
+      if (Date.now() < geckoBackoffUntil) return;
       const t=tokens[current]; if(!t.gecko) return;
       try {
         const r=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+encodeURIComponent(t.gecko),{cache:'no-store'});
@@ -1199,8 +1206,13 @@
     function scheduleReconnect(symbol,futuresSymbol=null) {
       if(reconnectTimer) return;
       reconnectAttempts++;
-      reportQFeed('binanceWs', 'RECONNECTING', 'attempt ' + reconnectAttempts);
-      const delay=Math.min(20000,2000*Math.pow(1.5,reconnectAttempts));
+      // v12.0.102: stop spamming Binance WS after 3 failed attempts (e.g. HTTP 451 geo-block); REST fallback stays active
+      if (reconnectAttempts > 3) {
+        reportQFeed('binanceWs', 'UNAVAILABLE', 'ws blocked/offline — using REST fallback');
+        return;
+      }
+      reportQFeed('binanceWs', 'RECONNECTING', 'attempt ' + reconnectAttempts + '/3');
+      const delay = Math.min(45000, 5000 * Math.pow(3, reconnectAttempts - 1));
       reconnectTimer=setTimeout(()=>{reconnectTimer=null; if(tokens[current].symbol===symbol)connectBinance(symbol,futuresSymbol);},delay);
     }
 

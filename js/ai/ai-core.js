@@ -343,17 +343,17 @@
   function addMarker(q) {
     if (!tier().markers) return;
     var e = E(), THREE = e.THREE;
-    var c = document.createElement('canvas'); c.width = 256; c.height = 64; var g = c.getContext('2d');
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 256, 64);
-    g.fillStyle = q.side < 0 ? '#7cf0a8' : '#ff8a80'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center';
-    // v11.4: short in-world text; the SIMULATED truth label lives in the AI Ops panel
-    g.font = 'bold 22px sans-serif'; g.fillText('◎ ' + shortQuest(q.name), 128, 40);
+    var c = document.createElement('canvas'); c.width = 384; c.height = 64; var g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, 0, 384, 64);
+    g.fillStyle = q.side < 0 ? '#7cf0a8' : '#ff8a80'; g.textAlign = 'center';
+    // v12.0.102: full readable objective text (no mid-word cutoff)
+    g.font = 'bold 20px sans-serif'; g.fillText('◎ ' + shortQuest(q.name), 192, 40);
     var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
-    s.scale.set(5.5, 1.4, 1); s.renderOrder = 6; s.userData.q = q; e.scene.add(s); markers.push(s);
+    s.scale.set(7.2, 1.25, 1); s.renderOrder = 6; s.userData.q = q; e.scene.add(s); markers.push(s);
   }
   function shortQuest(n) {
     var w = String(n || '').toUpperCase().replace(/^(DESTROY|CAPTURE|ESCORT|DEFEND|RECON) (THE )?/, function (m, a) { return a + ' '; });
-    return w.length > 18 ? w.slice(0, 17) + '…' : w;
+    return w.length > 28 ? w.slice(0, 27) + '…' : w;
   }
   var phoneUI = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '') || innerWidth < 760;
   // v11.4 declutter: only the 1 (phone) / 2 (desktop) objectives nearest the camera focus show in-world;
@@ -370,8 +370,15 @@
       vis.push(s);
     }
     vis.sort(function (a, b) { return a.userData.d - b.userData.d; });
-    var maxM = phoneUI ? 1 : 2;
-    for (var k = 0; k < vis.length; k++) vis[k].visible = k < maxM || vis[k].userData.tapped > t;
+    // v12.0.102: deduplicate visible objective labels by quest name & enforce spacing
+    var maxM = phoneUI ? 1 : 2, shownNames = Object.create(null), shownCount = 0;
+    for (var k = 0; k < vis.length; k++) {
+      var qn = vis[k].userData.q ? vis[k].userData.q.name : '';
+      var dup = qn && shownNames[qn];
+      var show = !dup && (shownCount < maxM || vis[k].userData.tapped > t);
+      vis[k].visible = show;
+      if (show) { shownCount++; if (qn) shownNames[qn] = 1; }
+    }
     if (!(t > (tickMarkers._n || 0))) return;
     tickMarkers._n = t + 0.25;
     var A = e.getArmies(), all = A.bulls.concat(A.bears);
