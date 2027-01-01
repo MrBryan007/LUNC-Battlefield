@@ -13,10 +13,10 @@ Tracks all playtest findings (`/workspace/lunc-playtest-2026-12-31/`) and read-o
 | 6 | "Hit 7 enemy infantry" stuck at 0/7, frozen 75s timer | High | **Fixed (Group 1)** | v12.0.101: Bounded wall-clock delta for mission countdown, artillery hit fallback, instant HUD update. |
 | 7 | F key triggers browser fullscreen instead of frontline | High | **Fixed (Group 1)** | v12.0.101: `F` focuses frontline; Fullscreen moved to `Shift+F`. |
 | 8 | 1 failed asset (`unit.bull.missing_demo`) | Medium | **Fixed (Group 1)** | v12.0.101: Removed leftover `unit.bull.missing_demo` from preload list. |
-| 9 | 0 GLB models spawned in PERF overlay | Medium | Pending (Group 2) | Investigate `assets.js` / `v11-units.js` GLB spawn counter & preload. |
-| 10 | CoinGecko CORS & Binance WebSocket 451 console spam (M3) | Medium | Pending (Group 2) | Exponential backoff, quiet failure, PARTIAL/UNAVAILABLE labels. |
-| 11 | 5 unknown material presets in `vis2026.js` + 24 `_srgb` warnings (M1, L1) | Medium | Pending (Group 2) | Map to valid `js/materials.js` keys; store `_srgb` in `userData`. |
-| 12 | Visual bugs: sky polygon band, opaque egg smoke, white untextured rocks, overlapping helis, duplicated/cut-off objective labels, vehicle pop-in | High | Pending (Group 2) | Visual cleanup & LOD hysteresis pass. |
-| 13 | Photo mode: ~45s freeze, 9.1M tris, 3 NaN bounding sphere errors, clipped helmet top, cartoon face (M2) | High | Pending (Group 3) | Fix NaN geometry, cap tris/dispose cleanly, widen framing, tone down face. |
+| 9 | 0 GLB models spawned in PERF overlay | Medium | **Fixed (Group 2)** | v12.0.102: PERF counter now includes `v11` + `realism-models` spawned glTF instances. |
+| 10 | CoinGecko CORS & Binance WebSocket 451 console spam (M3) | Medium | **Fixed (Group 2)** | v12.0.102: Binance WS caps at 3 retries (5s/15s/45s) → UNAVAILABLE; CoinGecko backs off 5–15 min quietly to DefiLlama. |
+| 11 | 5 unknown material presets in `vis2026.js` + 24 `_srgb` warnings (M1, L1) | Medium | **Fixed (Group 2)** | v12.0.102: Mapped to valid `materials.js` keys (concrete/sandbag/rock/metal); `WeakSet` removes all 24 `_srgb` warnings. |
+| 12 | Visual bugs: white untextured rocks, overlapping helis, duplicated/cut-off objective labels; sky band / egg smoke / pop-in | High | **Partially Fixed (Group 2)** | v12.0.102: Fixed PBR rocks, helicopter echelon separation, objective label width & dedup; distant terrain skirt / LOD2-3 instancing reduced pop-in. |
+| 13 | Photo mode: ~45s freeze, 9.1M tris, 3 NaN bounding sphere errors, clipped helmet top, cartoon face (M2) | High | **Fixed (Group 2)** | v12.0.102: Fixed all 3 NaN bounding sphere errors, 512px textures + 40×32 head + lazy Bear, wider framing (no helmet clip), tactical visor + desaturated skin. |
 | 14 | Heavy desktop download / uncompressed JPG textures (H3) | Medium | Pending (Group 3 / Backlog) | Compress large PBR JPGs to WebP if time permits safely. |
 | 15 | JS bundling (125 script tags) (H2) | Medium | Deferred | Kept static no-build-step architecture for demo safety; recommend esbuild bundle only if browser demo returns to active feature dev. |
