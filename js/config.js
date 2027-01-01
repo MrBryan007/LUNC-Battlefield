@@ -88,9 +88,9 @@
   // Single source of truth for current release metadata.
   // Historical comments and changelog entries are left untouched.
   const BUILD = Object.freeze({
-    version: 'v12.0.102',
-    codename: 'DEMO PHOTO, VISUAL & FEED FIXES',
-    date: '2026-12-31'
+    version: 'v12.0.103',
+    codename: 'DEMO THEATER & WEBP FIXES',
+    date: '2027-01-01'
   });
 
   const config = {
