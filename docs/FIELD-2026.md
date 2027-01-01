@@ -54,3 +54,4 @@ Fix-list status (from the v12.0.93 review):
 
 ## 2026-12-31 — v12.0.99 FIELD COVER (`?fieldcover=0`, branch `ai/2026-12-31-6`)
 - Arsenal slice 4 (quick field cover): barbed-wire / concertina belts and hedgehog tank traps, 3 wear variants, procedural. Still open: distant crowd units to CC0 GLBs, `?three=170`.
+- **v12.0.100 CHARACTER PHOTO MODE (`?photomode=0`):** dedicated character close-up photo mode for Hero Bull & Bear (`MeshPhysicalMaterial` SSS skin + micro-pores, multi-layer eyes, alpha hair/beard cards, ballistic helmet, plate carrier, brushed-metal PBR dog tags on 3D beaded chain, 3-point studio lighting, DepthTexture Vogel-disk bokeh DoF, film grade & grain). Honest gap logged in `docs/v120100-shots/2026-12-31-character-gap.png`.

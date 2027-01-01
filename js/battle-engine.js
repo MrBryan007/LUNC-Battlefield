@@ -289,7 +289,9 @@
       if (window.LUNCBattle && LUNCBattle.cutscene && LUNCBattle.cutscene.isActive()) {
         try { LUNCBattle.cutscene.update(); } catch (e) { console.warn('[cutscene]', e); LUNCBattle.cutscene.skip(); }
       }
-      if (postfx && postfx.isActive()) postfx.render(scene, camera);
+      if (window.LUNCBattle && LUNCBattle.photoMode && LUNCBattle.photoMode.isActive && LUNCBattle.photoMode.isActive()) {
+        LUNCBattle.photoMode.render(renderer, scene, camera);
+      } else if (postfx && postfx.isActive()) postfx.render(scene, camera);
       else renderer.render(scene, camera);
     }
 
