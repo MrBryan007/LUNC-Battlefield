@@ -234,7 +234,7 @@
     // 2. Concrete bunkers, barricades & stone structures
     loadPbrSet('concrete_wall_008', 2, 2, function (set) {
       try {
-        var keys = ['structure.concrete', 'structure.bunker', 'prop.rock', 'prop.sandbag'];
+        var keys = ['structure.concreteBull', 'structure.concreteBear', 'structure.sandbag', 'prop.rock', 'prop.rockB'];
         if (LB.materials && LB.materials.get) {
           keys.forEach(function (k) {
             var m = LB.materials.get(k);
@@ -247,7 +247,7 @@
     // 3. Rusted steel / armor / metal props
     loadPbrSet('rusty_metal_02', 2, 2, function (set) {
       try {
-        var keys = ['prop.metal', 'structure.metal', 'unit.bullArmor', 'unit.bearArmor'];
+        var keys = ['structure.metal', 'structure.metalDark', 'unit.metal', 'unit.metalDark'];
         if (LB.materials && LB.materials.get) {
           keys.forEach(function (k) {
             var m = LB.materials.get(k);

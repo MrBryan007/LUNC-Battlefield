@@ -30,9 +30,9 @@
 
   // ---------------------------------------------------------------- materials (sRGB → linear)
   function fixColor(o) {      // o: MeshStandardMaterial options; returns o with colour converted (theaters mat())
-    if (!enabled || !o || o.color == null || o._srgb) return o;
+    if (!enabled || !o || o.color == null || _srgbSet.has(o)) return o;
     var T = (LB.engine && LB.engine.THREE) || global.THREE; if (!T) return o;
-    o.color = new T.Color(o.color).convertSRGBToLinear(); o._srgb = true; stats.colorsFixed++;
+    o.color = new T.Color(o.color).convertSRGBToLinear(); _srgbSet.add(o); stats.colorsFixed++;
     return o;
   }
   function fixMaterial(m) {

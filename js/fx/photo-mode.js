@@ -52,12 +52,12 @@
   }
 
   function makeSkinTextures(faction) {
-    var W = 1024, Hh = 1024;
+    var W = 512, Hh = 512;
     var isBull = faction === 'bull';
 
     var cA = doc.createElement('canvas'); cA.width = W; cA.height = Hh;
     var gA = cA.getContext('2d');
-    var baseCol = isBull ? [178, 122, 92] : [188, 142, 118];
+    var baseCol = isBull ? [164, 124, 102] : [172, 138, 120];
     gA.fillStyle = 'rgb(' + baseCol[0] + ',' + baseCol[1] + ',' + baseCol[2] + ')';
     gA.fillRect(0, 0, W, Hh);
 
@@ -73,9 +73,9 @@
       gA.restore();
     }
 
-    radialZone(0.50, 0.52, 0.12, 0.08, isBull ? 'rgba(176,72,50,0.28)' : 'rgba(186,84,68,0.24)');
-    radialZone(0.43, 0.54, 0.08, 0.065, 'rgba(174,68,50,0.25)');
-    radialZone(0.57, 0.54, 0.08, 0.065, 'rgba(174,68,50,0.25)');
+    radialZone(0.50, 0.52, 0.12, 0.08, isBull ? 'rgba(150,82,66,0.14)' : 'rgba(158,92,78,0.12)');
+    radialZone(0.43, 0.54, 0.08, 0.065, 'rgba(148,80,66,0.12)');
+    radialZone(0.57, 0.54, 0.08, 0.065, 'rgba(148,80,66,0.12)');
     radialZone(0.50, 0.37, 0.15, 0.08, 'rgba(162,96,68,0.22)');
     radialZone(0.452, 0.460, 0.032, 0.022, 'rgba(54,32,28,0.50)');
     radialZone(0.548, 0.460, 0.032, 0.022, 'rgba(54,32,28,0.50)');
@@ -85,8 +85,8 @@
     radialZone(0.552, 0.415, 0.042, 0.012, isBull ? 'rgba(28,18,12,0.70)' : 'rgba(44,38,32,0.58)');
     radialZone(0.488, 0.554, 0.010, 0.008, 'rgba(48,20,16,0.78)');
     radialZone(0.512, 0.554, 0.010, 0.008, 'rgba(48,20,16,0.78)');
-    radialZone(0.50, 0.614, 0.042, 0.012, isBull ? 'rgba(138,62,56,0.82)' : 'rgba(148,74,70,0.76)');
-    radialZone(0.50, 0.630, 0.038, 0.013, isBull ? 'rgba(162,76,68,0.78)' : 'rgba(170,88,82,0.74)');
+    radialZone(0.50, 0.614, 0.042, 0.012, isBull ? 'rgba(128,78,72,0.52)' : 'rgba(136,86,80,0.48)');
+    radialZone(0.50, 0.630, 0.038, 0.013, isBull ? 'rgba(142,88,80,0.48)' : 'rgba(150,96,88,0.45)');
     gA.strokeStyle = 'rgba(54,20,18,0.72)';
     gA.lineWidth = 3.0;
     gA.beginPath();
@@ -387,7 +387,7 @@
     headGroup.name = 'hero-head-' + faction;
     var skinMat = makeSkinMaterial(faction);
 
-    var geo = new THREE.SphereGeometry(0.118, 84, 68);
+    var geo = new THREE.SphereGeometry(0.118, 40, 32);
     var pos = geo.attributes.position;
     var uv = geo.attributes.uv;
     for (var i = 0; i < pos.count; i++) {
@@ -499,7 +499,7 @@
       var cp = cg.attributes.position;
       for (var k = 0; k < cp.count; k++) {
         var cy = cp.getY(k) / h;
-        cp.setZ(k, -Math.pow(cy + 0.5, 1.7) * bend);
+        cp.setZ(k, -Math.pow(Math.max(0, cy + 0.5), 1.7) * bend);
       }
       cg.computeVertexNormals();
       return cg;
@@ -560,6 +560,25 @@
     var darkMetal = new THREE.MeshPhysicalMaterial({
       color: 0x22262a, metalness: 0.82, roughness: 0.36, clearcoat: 0.15, envMapIntensity: 1.15
     });
+
+    // v12.0.102: tactical polarized ballistic glasses (reduces cartoon eye read, grounded operator look)
+    var glassFrameMat = new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.45, metalness: 0.35 });
+    var lensMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0d1216, roughness: 0.08, metalness: 0.25, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      transparent: true, opacity: 0.90, envMapIntensity: 1.8
+    });
+    var visorGrp = new THREE.Group();
+    visorGrp.position.set(0, 0.014, 0.116);
+    var lensL = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.022, 0.006), lensMat);
+    lensL.position.set(-0.028, 0, -0.003); lensL.rotation.y = -0.18;
+    var lensR = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.022, 0.006), lensMat);
+    lensR.position.set(0.028, 0, -0.003); lensR.rotation.y = 0.18;
+    var bridge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.006, 0.007), glassFrameMat);
+    bridge.position.set(0, 0.004, 0.001);
+    var browBar = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.004, 0.006), glassFrameMat);
+    browBar.position.set(0, 0.012, -0.002);
+    visorGrp.add(lensL, lensR, bridge, browBar);
+    headGroup.add(visorGrp);
 
     var helmGroup = new THREE.Group();
     helmGroup.position.set(0, 0.026, -0.005);
@@ -768,11 +787,9 @@
     heroRoot.visible = false;
     eng.scene.add(heroRoot);
 
+    // v12.0.102: build Bull first; build Bear lazily when selected to halve entry freeze
     heroes.bull = createHero('bull');
-    heroes.bear = createHero('bear');
-    heroes.bear.group.visible = false;
     heroRoot.add(heroes.bull.group);
-    heroRoot.add(heroes.bear.group);
 
     lightRig = new THREE.Group();
     lightRig.name = 'lunc-photomode-lights';
@@ -945,7 +962,7 @@
   }
 
   var PRESETS = {
-    portrait: { yaw: 0.15, pitch: 0.02, dist: 0.86, targetY: 1.52, fov: 32 },
+    portrait: { yaw: 0.24, pitch: 0.03, dist: 1.28, targetY: 1.48, fov: 35 },
     detail:   { yaw: -0.06, pitch: -0.02, dist: 0.42, targetY: 1.34, fov: 28 },
     fullkit:  { yaw: 0.28, pitch: 0.05, dist: 1.72, targetY: 1.28, fov: 34 }
   };
@@ -960,6 +977,10 @@
 
   function setFaction(f) {
     currentFaction = (f === 'bear') ? 'bear' : 'bull';
+    if (currentFaction === 'bear' && !heroes.bear && heroRoot) {
+      heroes.bear = createHero('bear');
+      heroRoot.add(heroes.bear.group);
+    }
     if (heroes.bull) heroes.bull.group.visible = (currentFaction === 'bull');
     if (heroes.bear) heroes.bear.group.visible = (currentFaction === 'bear');
     updateLights();

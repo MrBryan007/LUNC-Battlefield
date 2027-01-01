@@ -742,6 +742,16 @@
           pending = as.pending != null ? as.pending : '—';
           tris = as.approxTris != null ? as.approxTris : '—';
           glbSp = as.glbSpawned != null ? as.glbSpawned : (as.gltfSpawns != null ? as.gltfSpawns : 0);
+          try {
+            if (LB.v11 && LB.v11.getStats) {
+              var vs = LB.v11.getStats();
+              if (vs && vs.loaded) glbSp += (vs.soldiers | 0) + (vs.tanks | 0) + (vs.ifv | 0) + (vs.technicals | 0) + (vs.mortars | 0);
+            }
+            if (LB.realismModels && LB.realismModels.getStats) {
+              var rs = LB.realismModels.getStats();
+              if (rs && rs.soldiersLoaded) glbSp += (rs.soldiersActive | 0);
+            }
+          } catch (_) {}
           procSp = as.proceduralSpawned != null ? as.proceduralSpawned : (as.proceduralSpawns != null ? as.proceduralSpawns : 0);
           if (as.spawnNote) spawnNote = String(as.spawnNote);
         }

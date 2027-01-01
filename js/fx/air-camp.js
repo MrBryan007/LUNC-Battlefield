@@ -455,6 +455,7 @@
     var newlyBound = new Set();
     var active = 0;
 
+    var placedHelis = [];
     ['bull', 'bear'].forEach(function (faction) {
       var list = armies[faction + 's'] || armies[faction] || [];
       var helis = [];
@@ -474,6 +475,16 @@
           var hu = helis[hi].u;
           hm.visible = true;
           hm.position.copy(hu.position);
+          // v12.0.102: echelon separation so gunships never clip/overlap each other
+          for (var pi = 0; pi < placedHelis.length; pi++) {
+            var ph = placedHelis[pi];
+            var hdx = hm.position.x - ph.x, hdz = hm.position.z - ph.z;
+            if (hdx * hdx + hdz * hdz < 42) {
+              hm.position.z += (pi % 2 === 0 ? 5.5 : -5.5);
+              hm.position.y += 1.4;
+            }
+          }
+          placedHelis.push(hm.position);
           hm.rotation.set(0.08, hu.rotation ? hu.rotation.y : (faction === 'bull' ? Math.PI * 0.5 : -Math.PI * 0.5), 0);
           if (hm.userData.rotor) hm.userData.rotor.rotation.y += dt * 26;
           if (hm.userData.tailRotor) hm.userData.tailRotor.rotation.x += dt * 34;

@@ -179,12 +179,15 @@
     });
   }
 
+  var cgBackoffUntil = 0;
   function fetchCrypto() {
     if (!enabled || typeof global.fetch !== 'function') return Promise.resolve();
     var ids = CRYPTO_IDS.map(function (d) { return d.cg; }).join(',');
     var cgUrl = 'https://api.coingecko.com/api/v3/simple/price?ids=' + encodeURIComponent(ids) + '&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true';
-    return global.fetch(cgUrl, { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('CG ' + r.status); return r.json(); })
+    var cgPromise = (Date.now() < cgBackoffUntil)
+      ? Promise.reject(new Error('CG backoff'))
+      : global.fetch(cgUrl, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('CG ' + r.status); return r.json(); });
+    return cgPromise
       .then(function (j) {
         var parsed = parseCoinGecko(j, Date.now());
         if (Object.keys(parsed).length === 0) throw new Error('CG empty');
@@ -194,6 +197,7 @@
         renderTicker();
       })
       .catch(function () {
+        if (Date.now() >= cgBackoffUntil) cgBackoffUntil = Date.now() + 600000;
         // Fallback: DefiLlama public coins API
         var llamaKeys = CRYPTO_IDS.map(function (d) { return d.llama; }).join(',');
         var lUrl = 'https://coins.llama.fi/prices/current/' + encodeURIComponent(llamaKeys);
