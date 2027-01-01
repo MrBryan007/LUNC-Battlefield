@@ -1,5 +1,12 @@
 # Changelog
 
+## v12.0.103 — DEMO THEATER & WEBP FIXES (2027-01-01)
+- **Restored theaters (`js/fx/realism-seaair.js`):** v12.0.102 introduced a reference to `_srgbSet` without declaring it. The resulting caught `ReferenceError` disabled the theater layer, removing the outer battlefield scenery. Declared the `WeakSet`, keeping duplicate color conversion and the removal of `_srgb` warnings intact.
+- **Compressed PBR textures:** 18 PBR textures at their original 1024×1024 resolution are now loaded as WebP, with the original JPG files retained as fallback. Measured 1920×1080 HIGH cold load: PBR transfer 12,276,591 → 4,057,095 bytes; total local transfer 19,634,239 → 11,415,915 bytes. LOW and mobile still skip these textures.
+- **Version consistency:** synchronized the stale `js/quality.js` API version (previously v12.0.100) with the current BUILD.
+- **Measured, 1920×1080 HIGH (SwiftShader, shared box):** draw calls 2,935 → 2,825; triangles 959,732 → 291,592 (single post-load snapshots, which vary); loading screen cleared 25.8 s → 34.0 s. The restored theater layer adds scene content, and load times varied with machine load.
+- **Tests:** syntax, p0-hardening, progression-persist, stabilization-smoke, markets-layer and xss-browser passed. 1920×1080 HIGH, 1280×800@2x HIGH, MEDIUM, LOW and 390×844 mobile: 0 page errors. Forced WebP failure successfully loaded JPG fallbacks. Screenshots: `docs/v120103-shots/`.
+
 ## v12.0.102 — DEMO PHOTO, VISUAL & FEED FIXES (2026-12-31)
 - **Photo Mode fixes (`js/fx/photo-mode.js`):** fixed 3 `computeBoundingSphere(): Computed radius is NaN` errors in `makeCurvedCard` (`Math.pow(Math.max(0, cy + 0.5), 1.7)`), halved entry freeze via 512 px skin textures, `40×32` head geometry, and lazy Bear hero creation, widened portrait framing (`dist: 1.28, fov: 35`) so the top of the helmet is never clipped, desaturated skin tones and added polarized tactical ballistic glasses for a grounded operator look.
 - **Quiet market feed backoff (`js/battle-engine.js`, `js/markets/markets-core.js`):** stopped endless Binance WebSocket 451 reconnect spam after 3 attempts (exponential backoff 5 s → 15 s → 45 s, reporting `UNAVAILABLE` and relying on REST fallback); added 5–15 min quiet backoff on CoinGecko CORS/429 failures with DefiLlama fallback and no console spam.

@@ -76,3 +76,10 @@ No new third-party binary assets added. `js/fx/photo-mode.js` builds Hero Bull (
 - Existing `assets/models/vis2026/soldier_rigged.glb` (MIT Three.js examples / Adobe Mixamo royalty-free, already logged under v12.0.93 above) for the rigged base body and Idle animation.
 - Existing `assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr` (CC0 1.0 Public Domain, Poly Haven, already logged under v12.0.92 above) for portrait IBL and eye/metal reflections.
 - Original procedural geometry and canvas-generated PBR maps (1024×1024 skin albedo/micro-pore normal/roughness, 512×512 radial iris, alpha hair/beard/eyebrow strand cards, woven fabric normal maps, stamped metal dog-tag bump/albedo, and faction crest patches) created in-repo under the project license.
+
+
+## v12.0.103 compressed PBR textures (2027-01-01)
+
+| File | Author | License | Source URL | Modifications |
+| --- | --- | --- | --- | --- |
+| `assets/textures/pbr/{aerial_grass_rock,brown_mud_02,concrete_wall_008,rusty_metal_02,leafy_grass,pine_bark}_{diff,nor_gl,arm}_1k.webp` | Poly Haven | CC0 1.0 Public Domain | https://polyhaven.com/a/leafy_grass (and the other Poly Haven textures listed in `assets/licenses/ASSETS.md`) | Re-encoded locally with Pillow at original 1024×1024 size; quality 85 for diffuse/ARM, 92 for normal maps. Original JPGs retained as fallback. |

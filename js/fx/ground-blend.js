@@ -69,14 +69,14 @@
       uGbStrength: { value: enabled ? 1.0 : 0.0 }
     };
 
-    loader.load('assets/textures/pbr/brown_mud_02_diff_1k.jpg', function (t) {
+    LB.materials.loadPbrTexture(loader, 'assets/textures/pbr/brown_mud_02_diff_1k.jpg', function (t) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       if (THREE.sRGBEncoding != null) t.encoding = THREE.sRGBEncoding;
       t.anisotropy = 4;
       uniforms.uGbMudMap.value = t;
       stats.mudLoaded = true;
     });
-    loader.load('assets/textures/pbr/aerial_grass_rock_diff_1k.jpg', function (t) {
+    LB.materials.loadPbrTexture(loader, 'assets/textures/pbr/aerial_grass_rock_diff_1k.jpg', function (t) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       if (THREE.sRGBEncoding != null) t.encoding = THREE.sRGBEncoding;
       t.anisotropy = 4;

@@ -471,6 +471,28 @@
     });
   } catch (_) {}
 
+  // v12.0.103: compressed PBR textures. Original JPGs remain as a compatibility
+  // fallback for browsers without WebP and for any failed WebP request.
+  var webpSupported = null;
+  function supportsWebp() {
+    if (webpSupported !== null) return webpSupported;
+    webpSupported = false;
+    try {
+      var c = document.createElement('canvas');
+      c.width = c.height = 1;
+      webpSupported = c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+    } catch (_) {}
+    return webpSupported;
+  }
+  function loadPbrTexture(loader, jpg, onLoad, onProgress, onError) {
+    if (!supportsWebp() || !/^assets\/textures\/pbr\/[a-z0-9_]+_1k\.jpg$/.test(jpg)) {
+      return loader.load(jpg, onLoad, onProgress, onError);
+    }
+    return loader.load(jpg.replace(/\.jpg$/, '.webp'), onLoad, onProgress, function () {
+      loader.load(jpg, onLoad, onProgress, onError);
+    });
+  }
+
   var api = {
     version: 'v9.2',
     init: init,
@@ -490,6 +512,7 @@
     getCount: getCount,
     count: count,
     dispose: dispose,
+    loadPbrTexture: loadPbrTexture,
     listPresets: listPresets,
     PRESETS: PRESET_DEFS
   };
