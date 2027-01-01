@@ -29,6 +29,7 @@
   function rich() { var t = tier(); return !phone() && (t === 'HIGH' || t === 'ULTRA' || t === 'MEDIUM'); }
 
   // ---------------------------------------------------------------- materials (sRGB → linear)
+  var _srgbSet = new WeakSet();
   function fixColor(o) {      // o: MeshStandardMaterial options; returns o with colour converted (theaters mat())
     if (!enabled || !o || o.color == null || _srgbSet.has(o)) return o;
     var T = (LB.engine && LB.engine.THREE) || global.THREE; if (!T) return o;

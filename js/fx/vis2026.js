@@ -162,9 +162,9 @@
       tex.needsUpdate = true;
       return tex;
     }
-    loader.load(base + 'diff_1k.jpg', function (t) { set.map = prep(t, true); done(); }, undefined, done);
-    loader.load(base + 'nor_gl_1k.jpg', function (t) { set.normalMap = prep(t, false); done(); }, undefined, done);
-    loader.load(base + 'arm_1k.jpg', function (t) { set.armMap = prep(t, false); done(); }, undefined, done);
+    LB.materials.loadPbrTexture(loader, base + 'diff_1k.jpg', function (t) { set.map = prep(t, true); done(); }, undefined, done);
+    LB.materials.loadPbrTexture(loader, base + 'nor_gl_1k.jpg', function (t) { set.normalMap = prep(t, false); done(); }, undefined, done);
+    LB.materials.loadPbrTexture(loader, base + 'arm_1k.jpg', function (t) { set.armMap = prep(t, false); done(); }, undefined, done);
     pbrSets[name] = set;
     return set;
   }
