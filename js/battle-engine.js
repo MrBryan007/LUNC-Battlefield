@@ -520,10 +520,10 @@
       if (unitsOverride) return unitsOverride;
       let t = 'HIGH'; try { t = LUNCBattle.quality.getEffectiveName(); } catch (_) {}
       const wide = !(LUNCBattle.config.layout && LUNCBattle.config.layout.wide === false);
-      // v12.0.11 wide front: ULTRA 1400 · HIGH 1100 · MEDIUM 500 · LOW/mobile 160 (?wide=0 → v11.3 budgets)
-      if (innerWidth < 760 || t === 'LOW') return wide ? 160 : 110;
-      if (t === 'MEDIUM') return wide ? 500 : 250;
-      return wide ? (t === 'ULTRA' ? 1400 : 1100) : 500;
+      // v12.0.101 demo perf budgets: ULTRA 560 · HIGH 420 · MEDIUM 240 · LOW/mobile 120 (?wide=0 → compact)
+      if (innerWidth < 760 || t === 'LOW') return wide ? 120 : 90;
+      if (t === 'MEDIUM') return wide ? 240 : 160;
+      return wide ? (t === 'ULTRA' ? 560 : 420) : 260;
     }
     function armyCounts(wall) {
       const mobile=innerWidth<760;
@@ -577,6 +577,14 @@
       return n;
     }
     rebuildUnits();
+    // v12.0.101 perf: merge static scenery groups by material after add-ons finish mounting
+    setTimeout(function () {
+      try {
+        if (window.LUNCBattle && LUNCBattle.lod && LUNCBattle.lod.mergeStaticScenery) {
+          LUNCBattle.lod.mergeStaticScenery(scene, THREE);
+        }
+      } catch (_) {}
+    }, 2200);
 
     // v9.3: progressive background preload of tiny asset set (does not block first paint).
     // Hot-swap of live units skipped — next rebuildUnits may pick up ready GLBs safely.
@@ -586,8 +594,7 @@
         'unit.bull.armor', 'unit.bear.armor',
         'unit.bull.artillery', 'unit.bear.artillery',
         'structure.bull.hq', 'structure.bear.hq',
-        'prop.crate', 'prop.barrel', 'prop.rock',
-        'unit.bull.missing_demo'
+        'prop.crate', 'prop.barrel', 'prop.rock'
       ];
       // Defer to next macrotask so first frame paints procedural scene
       setTimeout(function () {

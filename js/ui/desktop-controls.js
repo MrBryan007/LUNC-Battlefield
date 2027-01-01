@@ -119,7 +119,8 @@
       '<div class="dk-row"><span>Commander strikes</span><kbd>1 / 2 / 3</kbd></div>' +
       '<div class="dk-row"><span>Tactical Map</span><kbd>M</kbd></div>' +
       '<div class="dk-row"><span>Hide UI</span><kbd>H</kbd></div>' +
-      '<div class="dk-row"><span>Fullscreen</span><kbd>F</kbd></div>' +
+      '<div class="dk-row"><span>Focus Frontline</span><kbd>F</kbd></div>' +
+        '<div class="dk-row"><span>Fullscreen</span><kbd>Shift+F</kbd></div>' +
       '<div class="dk-row"><span>Perf overlay</span><kbd>Shift + P</kbd></div>' +
       '<div class="dk-row"><span>Pause / Release mouse</span><kbd>P / Esc</kbd></div>' +
       '<div class="dk-row"><span>Right-click (MacBook)</span><kbd>2-finger / Ctrl+Click</kbd></div>' +
@@ -291,9 +292,12 @@
         if (isModalOpen()) { setModalOpen(false); e.stopImmediatePropagation(); return; }
       }
       if (isModalOpen()) return;
-      if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === 'KeyF' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         toggleFullscreen();
+      } else if (e.code === 'KeyF' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (LB.engine && typeof LB.engine.focusFrontline === 'function') LB.engine.focusFrontline(true);
       } else if (e.code === 'KeyH' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         toggleHideUi();

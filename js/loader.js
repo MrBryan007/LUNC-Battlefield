@@ -41,32 +41,11 @@
   if (qs.get('loader') === '0') { if (el) el.style.display = 'none'; state.phase = 'skipped'; state.warmed = true; return; }
 
   function warm() {
-    var eng = LB.engine;
     state.phase = 'warm';
-    set(0.92, 'Compiling shaders…');
-    var undo = [];
-    try {
-      var THREE = eng.THREE, fx = eng.effects, fxX = eng.getFrontlineX ? eng.getFrontlineX() : 0;
-      // spawn one of each FX type (cosmetic, hidden behind the overlay, gone in ~1 s)
-      if (fx) {
-        try { fx.createExplosion && fx.createExplosion(fxX, 0, 0xffbf47, 1.2, false); } catch (_) {}
-        try { fx.launchStrike && fx.launchStrike(fxX - 6, fxX, 2, 0xffd36a, 1); } catch (_) {}
-        try { fx.fireWeapon && fx.fireWeapon({ from: { x: fxX - 5, y: 1, z: 0 }, to: { x: fxX, z: 0 }, kind: 'tracer', color: 0xffe9a0, power: 0.3, visualScale: 0.7 }); } catch (_) {}
-        try { fx.muzzleFlash && fx.muzzleFlash(fxX - 5, 1, 0, 0xffe08a, 1); } catch (_) {}
-      }
-      if (LB.commander && LB.commander.warm) { try { undo.push(LB.commander.warm()); } catch (_) {} }
-      // temporarily show everything hidden (V11 batches, reticle, dust, pools) and compile
-      var shown = [];
-      eng.scene.traverse(function (o) { if (!o.visible) { o.visible = true; shown.push(o); } });
-      var tc = performance.now();
-      eng.renderer.compile(eng.scene, eng.camera);
-      state.compileMs = Math.round(performance.now() - tc);
-      for (var i = 0; i < shown.length; i++) shown[i].visible = false;
-      state.hiddenWarmed = shown.length;
-    } catch (e) { console.warn('[loader] warm-up', e); }
-    // let the engine draw 2 real frames (bloom/MSAA targets, V11 batches) under the overlay
+    set(0.92, 'Starting battlefield…');
+    // v12.0.101: do not block startup for 30-60s compiling every hidden shader synchronously;
+    // let 2 animation frames paint the scene, then unlock the menu immediately.
     requestAnimationFrame(function () { requestAnimationFrame(function () {
-      undo.forEach(function (f) { try { f && f(); } catch (_) {} });
       state.warmed = true; state.phase = 'done';
       set(1, 'Ready');
       hide();
@@ -74,15 +53,9 @@
   }
 
   function poll() {
-    var eng = LB.engine, v = LB.v11, el2 = performance.now() - t0;
-    if (!eng) { set(0.1, 'Building battlefield…'); return setTimeout(poll, 100); }
-    var settled = !v || !v.isSettled || v.isSettled();
-    if (!settled && el2 < MAX_WAIT) {
-      var st = v.getStats ? v.getStats() : {};
-      var k = st.bakeTotal ? (st.bakeProgress || 0) / st.bakeTotal : 0;
-      set(0.2 + 0.7 * k, 'Preparing soldiers & vehicles… ' + Math.round(k * 100) + '%');
-      return setTimeout(poll, 100);
-    }
+    var eng = LB.engine;
+    if (!eng || !eng.scene) { set(0.25, 'Building battlefield…'); return setTimeout(poll, 50); }
+    var v = LB.v11;
     state.v11 = v && v.getStats ? v.getStats().loaded : null;
     warm();
   }
