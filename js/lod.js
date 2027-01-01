@@ -37,10 +37,10 @@
   function ensureInfBatch(scene, THREE) {
     if (_infBatch) return _infBatch;
     if (!scene || !THREE) return null;
-    var geo = getStubGeos(THREE).infPlane;
-    var max = 80;
-    function make(mat) {
+    var geos = getStubGeos(THREE);
+    function make(geo, mat, max, name) {
       var m = new THREE.InstancedMesh(geo, mat, max);
+      m.name = name;
       m.frustumCulled = false;
       m.castShadow = false;
       m.receiveShadow = false;
@@ -48,9 +48,15 @@
       scene.add(m);
       return m;
     }
+    var mBull = getStubMat(THREE, -1);
+    var mBear = getStubMat(THREE, 1);
     _infBatch = {
-      bull: make(getStubMat(THREE, -1)),
-      bear: make(getStubMat(THREE, 1))
+      bull: make(geos.infPlane, mBull, 450, 'lod-inst-inf-bull'),
+      bear: make(geos.infPlane, mBear, 450, 'lod-inst-inf-bear'),
+      tankBull: make(geos.tankHull, mBull, 180, 'lod-inst-tank-bull'),
+      tankBear: make(geos.tankHull, mBear, 180, 'lod-inst-tank-bear'),
+      artyBull: make(geos.artyCarriage, mBull, 100, 'lod-inst-arty-bull'),
+      artyBear: make(geos.artyCarriage, mBear, 100, 'lod-inst-arty-bear')
     };
     _infDummy = new THREE.Object3D();
     return _infBatch;
@@ -60,30 +66,178 @@
     if (!units || !scene || !THREE) return;
     var batch = ensureInfBatch(scene, THREE);
     if (!batch) return;
-    var nb = 0, ne = 0;
+    // Detect which side(s) are present in this call so calling once per faction never wipes the other faction
+    var hasBull = false, hasBear = false;
+    for (var s = 0; s < units.length; s++) {
+      var su = units[s];
+      if (!su || !su.userData) continue;
+      if (su.userData.side < 0) hasBull = true; else hasBear = true;
+      if (hasBull && hasBear) break;
+    }
+    var nb = 0, ne = 0, tb = 0, te = 0, ab = 0, ae = 0;
     for (var i = 0; i < units.length; i++) {
       var u = units[i];
       if (!u || !u.userData) continue;
       var ud = u.userData;
-      if (ud.air || (ud.type | 0) !== 0) continue;
-      if ((ud.lodBand | 0) < 3) continue;
-      if (u.visible === false) continue;
-      var n = ud.side < 0 ? nb : ne;
-      if (n >= 80) continue;
+      var type = ud.type | 0;
+      if (ud.air || type === 3 || type === 4) continue;
+      var band = ud.lodBand | 0;
+      if (band < 2 || u.visible === false || ud.v11Hidden || ud.realismHidden) {
+        if (ud._instBatched) {
+          ud._instBatched = false;
+          applyProceduralLodVisibility(u, band);
+        }
+        continue;
+      }
+      var isBull = ud.side < 0;
+      var inst = null, idx = 0, yOff = 0.75;
+      if (type === 0) {
+        if (isBull) { if (nb >= 450) continue; inst = batch.bull; idx = nb++; }
+        else { if (ne >= 450) continue; inst = batch.bear; idx = ne++; }
+        yOff = 0.75;
+      } else if (type === 1) {
+        if (isBull) { if (tb >= 180) continue; inst = batch.tankBull; idx = tb++; }
+        else { if (te >= 180) continue; inst = batch.tankBear; idx = te++; }
+        yOff = 0.42;
+      } else if (type === 2) {
+        if (isBull) { if (ab >= 100) continue; inst = batch.artyBull; idx = ab++; }
+        else { if (ae >= 100) continue; inst = batch.artyBear; idx = ae++; }
+        yOff = 0.36;
+      } else {
+        continue;
+      }
       _infDummy.position.copy(u.position);
-      _infDummy.position.y += 0.75;
-      _infDummy.rotation.set(0, ud.facing || 0, 0);
+      _infDummy.position.y += yOff;
+      _infDummy.rotation.set(0, u.rotation ? u.rotation.y : (ud.facing || 0), 0);
       _infDummy.scale.setScalar(1);
       _infDummy.updateMatrix();
-      var inst = ud.side < 0 ? batch.bull : batch.bear;
-      inst.setMatrixAt(n, _infDummy.matrix);
-      if (ud.side < 0) nb++; else ne++;
-      if (ud.impostorStub) ud.impostorStub.visible = false;
+      inst.setMatrixAt(idx, _infDummy.matrix);
+      if (!ud._instBatched) {
+        ud._instBatched = true;
+        setProceduralChildrenVisible(u, false);
+        if (ud.impostorStub) ud.impostorStub.visible = false;
+      }
     }
-    batch.bull.count = nb;
-    batch.bear.count = ne;
-    batch.bull.instanceMatrix.needsUpdate = true;
-    batch.bear.instanceMatrix.needsUpdate = true;
+    if (hasBull) {
+      batch.bull.count = nb; batch.bull.instanceMatrix.needsUpdate = true;
+      batch.tankBull.count = tb; batch.tankBull.instanceMatrix.needsUpdate = true;
+      batch.artyBull.count = ab; batch.artyBull.instanceMatrix.needsUpdate = true;
+    }
+    if (hasBear) {
+      batch.bear.count = ne; batch.bear.instanceMatrix.needsUpdate = true;
+      batch.tankBear.count = te; batch.tankBear.instanceMatrix.needsUpdate = true;
+      batch.artyBear.count = ae; batch.artyBear.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Merge static decorative scenery groups by material to slash draw calls without changing look.
+   * Only touches explicitly whitelisted static scene groups; skips animated/skinned/instanced children.
+   */
+  var STATIC_MERGE_NAMES = Object.freeze({
+    'environment-v81': 1,
+    'vis2026-field-showcase': 1,
+    'v12-jet-revet': 1,
+    'v12-revetments': 1,
+    'warzone-look': 1,
+    'battlefield-look': 1,
+    'v12-roads': 1,
+    'marks-livedin': 1,
+    'ccp-points': 1,
+    'v12-silos': 1,
+    'base-invasion': 1,
+    'v12-sam': 1
+  });
+  var SKIP_NAME_RE = /rotor|prop|turret|barrel|heli|jet|plane|ship|banner|flag|smoke|flame|fire|muzzle|glow|light|radar|dish|missile|rocket|wheel|track/i;
+
+  function mergeStaticGroup(group, THREE) {
+    if (!group || !THREE || group.userData._luncMerged) return 0;
+    group.updateMatrixWorld(true);
+    var invRoot = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    var byMat = new Map();
+    var meshesToRemove = [];
+    group.traverse(function (o) {
+      if (!o || !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+      if (!o.geometry || !o.material || Array.isArray(o.material)) return;
+      if (!o.visible) return;
+      if (o.userData && (o.userData.dynamic || o.userData.animated || o.userData.luncImpostor)) return;
+      if (o.name && SKIP_NAME_RE.test(o.name)) return;
+      // Check parents up to group for skip names or visibility
+      var p = o.parent;
+      while (p && p !== group) {
+        if (!p.visible) return;
+        if (p.userData && (p.userData.dynamic || p.userData.animated)) return;
+        if (p.name && SKIP_NAME_RE.test(p.name)) return;
+        p = p.parent;
+      }
+      var list = byMat.get(o.material);
+      if (!list) { list = []; byMat.set(o.material, list); }
+      list.push(o);
+    });
+    var saved = 0;
+    var relMat = new THREE.Matrix4();
+    byMat.forEach(function (meshes, mat) {
+      if (meshes.length < 3) return;
+      var totalVerts = 0, hasUv = true, hasColor = true, castSh = false, recvSh = false;
+      var geos = [];
+      for (var i = 0; i < meshes.length; i++) {
+        var m = meshes[i];
+        var g0 = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        relMat.multiplyMatrices(invRoot, m.matrixWorld);
+        g0.applyMatrix4(relMat);
+        if (!g0.attributes.normal) g0.computeVertexNormals();
+        if (!g0.attributes.uv) hasUv = false;
+        if (!g0.attributes.color) hasColor = false;
+        totalVerts += g0.attributes.position.count;
+        if (m.castShadow) castSh = true;
+        if (m.receiveShadow) recvSh = true;
+        geos.push(g0);
+      }
+      if (!totalVerts) { geos.forEach(function (g) { g.dispose(); }); return; }
+      var pos = new Float32Array(totalVerts * 3);
+      var norm = new Float32Array(totalVerts * 3);
+      var uv = hasUv ? new Float32Array(totalVerts * 2) : null;
+      var col = hasColor ? new Float32Array(totalVerts * 3) : null;
+      var off = 0;
+      for (var k = 0; k < geos.length; k++) {
+        var gk = geos[k];
+        var c = gk.attributes.position.count;
+        pos.set(gk.attributes.position.array, off * 3);
+        norm.set(gk.attributes.normal.array, off * 3);
+        if (uv && gk.attributes.uv) uv.set(gk.attributes.uv.array, off * 2);
+        if (col && gk.attributes.color) col.set(gk.attributes.color.array, off * 3);
+        off += c;
+        gk.dispose();
+      }
+      var outGeo = new THREE.BufferGeometry();
+      outGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      outGeo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+      if (uv) outGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      if (col) outGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      var merged = new THREE.Mesh(outGeo, mat);
+      merged.name = (group.name || 'scenery') + '-merged';
+      merged.castShadow = castSh;
+      merged.receiveShadow = recvSh;
+      group.add(merged);
+      for (var r = 0; r < meshes.length; r++) meshesToRemove.push(meshes[r]);
+      saved += meshes.length - 1;
+    });
+    for (var j = 0; j < meshesToRemove.length; j++) {
+      if (meshesToRemove[j].parent) meshesToRemove[j].parent.remove(meshesToRemove[j]);
+    }
+    group.userData._luncMerged = true;
+    return saved;
+  }
+
+  function mergeStaticScenery(scene, THREE) {
+    if (!scene || !THREE) return 0;
+    var totalSaved = 0;
+    for (var i = 0; i < scene.children.length; i++) {
+      var ch = scene.children[i];
+      if (!ch || !ch.name || !STATIC_MERGE_NAMES[ch.name]) continue;
+      try { totalSaved += mergeStaticGroup(ch, THREE); } catch (_) {}
+    }
+    return totalSaved;
   }
 
   function getStubGeos(THREE) {
@@ -144,7 +298,7 @@
   function applyShadowPolicy(root, band) {
     if (!root || !root.userData) return;
     var casters = root.userData.shadowCasters;
-    var allow = (band | 0) <= 1;
+    var allow = (band | 0) === 0;
     if (casters && casters.length) {
       for (var i = 0; i < casters.length; i++) {
         if (casters[i]) casters[i].castShadow = allow;
@@ -866,6 +1020,7 @@
     tally: tally,
     getCounts: getCounts,
     syncFarInfantry: syncFarInfantry,
+    mergeStaticScenery: mergeStaticScenery,
     resolveLodPath: resolveLodPath,
     updateEnvironmentLod: updateEnvironmentLod,
     updateStructuresLod: updateStructuresLod,

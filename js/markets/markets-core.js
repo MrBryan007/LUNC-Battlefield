@@ -263,6 +263,7 @@
         '.lm-badge.UNAVAILABLE{background:rgba(255,138,128,0.18);color:#ff9e96;}',
         '.lm-attr{font-size:9px;color:#9aa39b;margin-left:4px;}',
         '#luncMarketsBtn{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:421;padding:4px 10px;border-radius:999px;background:rgba(10,14,12,0.78);border:1px solid rgba(215,181,109,0.35);color:#d7b56d;font:700 11px/1 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;letter-spacing:0.4px;}',
+      '@media (max-width:760px){#luncMarketsBtn{top:46px;left:10px;transform:none;z-index:419;}#luncMarketsStrip{top:76px;}}',
         'body.hud-hidden #luncMarketsBtn,body.ui-hidden #luncMarketsBtn{display:none !important;}'
       ].join('\n');
       document.head.appendChild(st);

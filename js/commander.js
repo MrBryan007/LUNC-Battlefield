@@ -196,12 +196,14 @@
 
   function missionProgress(kind, val) {
     if (!mission) return;
+    var prev = mission.got;
     if (kind === 'hit' && mission.type === val) mission.got++;
     if (kind === 'combo' && mission.combo) mission.got = Math.max(mission.got, val);
     if (kind === 'call' && mission.call) mission.got += val;
     if (kind === 'score' && mission.score) mission.got += val;   // v12.0.44 editor objectives
     if (kind === 'pu' && mission.pu) mission.got += val;
     if (mission.got >= mission.n) completeMission();
+    else if (mission.got !== prev) renderMission();
   }
 
   function completeMission() {
@@ -412,12 +414,21 @@
         var tx = x + (Math.random() - 0.5) * 2.4, tz = z + (Math.random() - 0.5) * 2.4;
         var from = { x: side * 52, y: 14, z: tz * 0.6 };
         setTimeout(function () {
+          var hitDone = false;
+          function land() {
+            if (hitDone) return;
+            hitDone = true;
+            any += resolveHits(tx, tz, ABILITIES.arty.radius, 1.0);
+            boom(tx, tz, 1.1);
+            done();
+          }
           var fired = eng.effects && eng.effects.fireWeapon && eng.effects.fireWeapon({
             from: from, to: { x: tx, y: eng.terrainHeight(tx, tz) + 0.2, z: tz },
             kind: 'arty', color: friendlyColor(), power: 1.35, side: -side,
-            onHit: function () { any += resolveHits(tx, tz, ABILITIES.arty.radius, 1.0); boom(tx, tz, 1.1); done(); }
+            onHit: land
           });
-          if (!fired) { boom(tx, tz, 1.2); any += resolveHits(tx, tz, ABILITIES.arty.radius, 1.0); done(); }
+          if (!fired) land();
+          else setTimeout(land, 1800);
         }, k * 180);
       })(i);
     }
@@ -721,14 +732,16 @@
     if (!paused && LB.damage) try { LB.damage.update(dt); } catch (_) {}
     var cut = LB.cutscene && LB.cutscene.isActive();
     if (!paused) {
+      // v12.0.101: use bounded wall-clock dt for mission countdown & cooldowns so low FPS never freezes the timer
+      var mDt = Math.min(1.0, Math.max(dt, (wallDt && wallDt < 5) ? wallDt : 0));
       var PU = (LB.powerups && LB.powerups.isEnabled() ? LB.powerups : null), cdr = PU ? PU.cdRate() : 1;   // v12.0.42 Rapid Reload / Combo Lock
-      for (var k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt * cdr);
+      for (var k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - mDt * cdr);
       if (session.comboT > 0) {
-        if (!(PU && PU.comboLocked())) session.comboT -= dt;
+        if (!(PU && PU.comboLocked())) session.comboT -= mDt;
         if (session.comboT <= 0) { session.combo = 0; renderStats(); }
       }
       if (mission && !cut) {
-        mission.left -= dt;
+        mission.left -= mDt;
         if (mission.left <= 0) failMission();
       }
       if (call && performance.now() >= call.endsAt) resolveCall();
@@ -815,7 +828,7 @@
     overlay.id = 'cmdOverlay';
     overlay.innerHTML =
       '<div class="cmd-card">' +
-        '<div class="cmd-card-kicker">LUNC BATTLEFIELD · v10</div>' +
+        '<div class="cmd-card-kicker">LUNC BATTLEFIELD · ' + ((LB.config && LB.config.BUILD) || 'v12') + '</div>' +
         '<h1 id="cmdOverlayTitle">Take Command</h1>' +
         '<p class="cmd-card-sub">The armies move with the <b>live market</b>. You call in the support.</p>' +
         '<div class="cmd-side-pick"><button data-side="bull" class="bull">▲ Command Bulls</button><button data-side="bear" class="bear">▼ Command Bears</button></div>' +
@@ -824,7 +837,7 @@
           '<li>Hit enemy units for score. Keep hitting to build a combo and charge the Moon Shot.</li>' +
           '<li>Complete orders before the timer runs out — each level asks for more, faster.</li>' +
           '<li><b>Call the Front:</b> predict the next 30s LIVE price move for bonus XP.</li>' +
-          '<li><kbd>WASD</kbd> pan · drag to orbit · scroll/pinch zoom · <kbd>F</kbd> frontline · <kbd>P</kbd> pause · <kbd>M</kbd> mute</li>' +
+          '<li><kbd>WASD</kbd> pan · drag to orbit · scroll/pinch zoom · <kbd>F</kbd> frontline · <kbd>P</kbd> pause · <kbd>M</kbd> mute · Touch: tap to strike, drag to pan, pinch to zoom</li>' +
         '</ul>' +
         '<div class="cmd-card-actions"><button class="cmd-primary-btn" id="cmdStart">Deploy</button><button class="cmd-ghost-btn" id="cmdRestart">Restart session</button><button class="cmd-ghost-btn" id="cmdResetProgress" title="Permanently reset rank and XP">Reset progress</button><button class="cmd-ghost-btn" id="cmdWatch">Just watch</button></div>' +
         '<div class="cmd-card-foot">Game layer only — strikes are cosmetic and never change market data, armies or the frontline. Calls are not financial advice.</div>' +
