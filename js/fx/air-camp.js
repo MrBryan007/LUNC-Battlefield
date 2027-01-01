@@ -428,12 +428,12 @@
 
     // Apply CC0 Poly Haven metal PBR maps asynchronously
     var loader = new THREE.TextureLoader();
-    LB.materials.loadPbrTexture(loader, 'assets/textures/pbr/rusty_metal_02_nor_gl_1k.jpg', function (t) {
+    LB.materials.loadSharedMetalTexture(loader, 'assets/textures/pbr/rusty_metal_02_nor_gl_1k.jpg', function (t) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
       metalPbr.normalMap = t;
       heliMats.forEach(function (m) { m.normalMap = t; m.normalScale = new THREE.Vector2(0.28, 0.28); m.needsUpdate = true; });
     });
-    LB.materials.loadPbrTexture(loader, 'assets/textures/pbr/rusty_metal_02_arm_1k.jpg', function (t) {
+    LB.materials.loadSharedMetalTexture(loader, 'assets/textures/pbr/rusty_metal_02_arm_1k.jpg', function (t) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
       metalPbr.armMap = t;
       heliMats.forEach(function (m) { m.roughnessMap = t; m.needsUpdate = true; });

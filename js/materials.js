@@ -493,6 +493,33 @@
     });
   }
 
+  // Air camp and detailed armor use identical metal maps and tiling; share one GPU copy.
+  var sharedMetal = Object.create(null);
+  function loadSharedMetalTexture(loader, jpg, onLoad, onProgress, onError) {
+    var entry = sharedMetal[jpg];
+    if (entry && entry.texture) {
+      onLoad(entry.texture);
+      return entry.texture;
+    }
+    if (entry) {
+      entry.callbacks.push({ load: onLoad, error: onError });
+      return entry.texture;
+    }
+    entry = sharedMetal[jpg] = { texture: null, callbacks: [{ load: onLoad, error: onError }] };
+    var initial = loadPbrTexture(loader, jpg, function (t) {
+      entry.texture = t;
+      var callbacks = entry.callbacks;
+      entry.callbacks = [];
+      callbacks.forEach(function (cb) { cb.load(t); });
+    }, onProgress, function (err) {
+      delete sharedMetal[jpg];
+      var callbacks = entry.callbacks;
+      entry.callbacks = [];
+      callbacks.forEach(function (cb) { if (cb.error) cb.error(err); });
+    });
+    return initial;
+  }
+
   var api = {
     version: 'v9.2',
     init: init,
@@ -513,6 +540,7 @@
     count: count,
     dispose: dispose,
     loadPbrTexture: loadPbrTexture,
+    loadSharedMetalTexture: loadSharedMetalTexture,
     listPresets: listPresets,
     PRESETS: PRESET_DEFS
   };

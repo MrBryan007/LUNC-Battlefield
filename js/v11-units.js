@@ -305,7 +305,7 @@
     try {
       var img = tex.image, w = img.width, h = img.height;
       var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      var g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+      var g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
       var d = g.getImageData(0, 0, w, h), a = d.data;
       for (var i = 0; i < a.length; i += 4) {
         var l = a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;

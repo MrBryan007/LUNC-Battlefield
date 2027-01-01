@@ -76,10 +76,10 @@
     var loader = new THREE.TextureLoader();
     var left = 2;
     function step() { if (--left <= 0 && onDone) onDone(); }
-    LB.materials.loadPbrTexture(loader, 'assets/textures/pbr/rusty_metal_02_nor_gl_1k.jpg', function (t) {
+    LB.materials.loadSharedMetalTexture(loader, 'assets/textures/pbr/rusty_metal_02_nor_gl_1k.jpg', function (t) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); metalPbr.normalMap = t; step();
     }, undefined, step);
-    LB.materials.loadPbrTexture(loader, 'assets/textures/pbr/rusty_metal_02_arm_1k.jpg', function (t) {
+    LB.materials.loadSharedMetalTexture(loader, 'assets/textures/pbr/rusty_metal_02_arm_1k.jpg', function (t) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); metalPbr.armMap = t; step();
     }, undefined, step);
   }

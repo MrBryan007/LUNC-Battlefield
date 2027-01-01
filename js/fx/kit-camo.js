@@ -46,7 +46,7 @@
     if (!img || !img.width) return null;
     var W = Math.min(1024, img.width), H = Math.min(1024, img.height);
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var ctx = cv.getContext('2d');
+    var ctx = cv.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, W, H);
     var id = ctx.getImageData(0, 0, W, H), px = id.data;
     var pal = PALETTES[faction] || PALETTES.bull;
