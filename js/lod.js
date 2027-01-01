@@ -22,6 +22,7 @@
   });
 
   var _scratchCam = null;
+  var _cullSphere = null;
   var _frustum = null;
   var _projScreen = null;
   var _counts = { lod0: 0, lod1: 0, lod2: 0, lod3: 0, culled: 0, units: 0, structures: 0, props: 0 };
@@ -798,6 +799,17 @@
       }
       if (!_scratchCam) _scratchCam = new THREE.Vector3();
       obj.getWorldPosition(_scratchCam);
+      // Test a bounding sphere: a vehicle whose base is just off-screen can still be partly visible.
+      var ud = obj.userData;
+      if (ud && ud.type != null && THREE.Sphere) {
+        var type = ud.type | 0;
+        if (!_cullSphere) _cullSphere = new THREE.Sphere();
+        var radius = type === 0 ? 2.5 : (type === 3 || type === 4 ? 5 : 4.5);
+        var scale = Math.max(Math.abs(obj.scale.x), Math.abs(obj.scale.y), Math.abs(obj.scale.z), 1);
+        _scratchCam.y += type === 0 ? 0.7 : 0.6;
+        _cullSphere.set(_scratchCam, radius * scale);
+        return _frustum.intersectsSphere(_cullSphere);
+      }
       return _frustum.containsPoint(_scratchCam);
     } catch (_) {
       return true;

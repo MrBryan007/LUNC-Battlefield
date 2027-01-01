@@ -59,8 +59,10 @@
   function smallFire(x, z) {
     var THREE = E().THREE;
     var g = new THREE.Group();
-    var core = new THREE.Mesh(new THREE.SphereGeometry(0.3, 5, 4), mat(0xff5a12, 0.4, 0, 0.9, 0xff4400, 1.2));
-    var smoke = new THREE.Mesh(new THREE.SphereGeometry(0.45, 5, 4), new THREE.MeshBasicMaterial({ color: 0x8a8478, transparent: true, opacity: 0.16, depthWrite: false }));
+    var PT = global.LUNCBattle && global.LUNCBattle.proctex;
+    var soft = !!(PT && PT.softFx);
+    var core = soft ? PT.softFx(THREE, 'fire', 0.3, 0xff6a1a, 0.9) : new THREE.Mesh(new THREE.SphereGeometry(0.3, 5, 4), mat(0xff5a12, 0.4, 0, 0.9, 0xff4400, 1.2));
+    var smoke = soft ? PT.softFx(THREE, 'smoke', 0.45, 0x8a8478, 0.16) : new THREE.Mesh(new THREE.SphereGeometry(0.45, 5, 4), new THREE.MeshBasicMaterial({ color: 0x8a8478, transparent: true, opacity: 0.16, depthWrite: false }));
     smoke.position.y = 0.9;
     g.add(core, smoke);
     g.position.set(x, H(x, z) + 0.15, z);

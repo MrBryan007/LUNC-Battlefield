@@ -200,5 +200,24 @@
     return cache.strip;
   }
 
-  LB.proctex = { softDot: softDot, smokePuff: smokePuff, groundDetail: groundDetail, groundNormal: groundNormal, blobMask: blobMask, stripMask: stripMask, fbm: fbm };
+  /** Camera-facing soft fire or smoke; the outer group keeps unit scale for existing animations. */
+  function softFx(THREE, kind, radius, color, opacity) {
+    var fire = kind === 'fire';
+    var material = new THREE.SpriteMaterial({
+      map: fire ? softDot(THREE) : smokePuff(THREE),
+      color: color, transparent: true, opacity: opacity, depthWrite: false,
+      blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending
+    });
+    var sprite = new THREE.Sprite(material);
+    var size = radius * (fire ? 2.6 : 3.0);
+    sprite.scale.set(size, size, 1);
+    var holder = new THREE.Group();
+    holder.name = fire ? 'soft-fire' : 'soft-smoke';
+    holder.userData.dynamic = true;
+    holder.material = material;
+    holder.add(sprite);
+    return holder;
+  }
+
+  LB.proctex = { softFx: softFx, softDot: softDot, smokePuff: smokePuff, groundDetail: groundDetail, groundNormal: groundNormal, blobMask: blobMask, stripMask: stripMask, fbm: fbm };
 })(window);

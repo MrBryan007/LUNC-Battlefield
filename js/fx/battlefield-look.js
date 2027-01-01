@@ -84,7 +84,10 @@
     var layers = low() ? 3 : 5;
     for (var i = 0; i < layers; i++) {
       var op = Math.max(0.08, 0.28 - i * 0.045);
-      var p = new THREE.Mesh(
+      var PT = global.LUNCBattle && global.LUNCBattle.proctex;
+      var p = PT && PT.softFx
+        ? PT.softFx(THREE, 'smoke', 0.55 + i * 0.28, greys[i % greys.length], op)
+        : new THREE.Mesh(
         new THREE.SphereGeometry(0.55 + i * 0.28, 8, 6),
         new THREE.MeshBasicMaterial({
           color: greys[i % greys.length], transparent: true, opacity: op, depthWrite: false

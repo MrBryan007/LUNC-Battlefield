@@ -25,7 +25,7 @@
     '  vec3 d = normalize(vDir); float y = d.y;',
     '  float t = clamp(y, 0.0, 1.0);',
     '  vec3 col = mix(horizon, zenith, pow(t, 0.55));',
-    '  col = mix(col, ground, smoothstep(0.0, -0.12, y));',
+    '  col = mix(col, ground, 1.0 - smoothstep(-0.12, 0.0, y));',
     '  if (horizonHaze > 0.0) { float hz = pow(1.0 - clamp(abs(y), 0.0, 1.0), 5.5); col = mix(col, horizon * 1.18, hz * horizonHaze); }',
     '  float sd = max(dot(d, normalize(sunDir)), 0.0);',
     '  col += sunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.6 + pow(sd, 900.0) * 6.0);',

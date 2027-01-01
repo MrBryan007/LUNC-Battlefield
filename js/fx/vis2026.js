@@ -607,12 +607,35 @@
       new THREE.IcosahedronGeometry(0.78, 0),
       new THREE.OctahedronGeometry(0.92, 1)
     ];
+    // Irregular, darker boulders instead of smooth pale egg-shaped solids.
+    rockGeos = rockGeos.map(function (src, gi) {
+      var g = src.index ? src.toNonIndexed() : src;
+      var p = g.attributes.position;
+      for (var vi = 0; vi < p.count; vi++) {
+        var x = p.getX(vi), y = p.getY(vi), z = p.getZ(vi);
+        var k = 1 + 0.16 * Math.sin(x * 5.1 + y * 3.7 + gi) + 0.12 * Math.cos(z * 6.3 - y * 4.1);
+        p.setXYZ(vi, x * k, y * k, z * k);
+      }
+      g.computeVertexNormals();
+      return g;
+    });
     rockGeos.forEach(ensureUv2);
+    var boulderMats = concMats.map(function (m) {
+      var b = m.clone();
+      b.color.multiplyScalar(0.38);
+      b.flatShading = true;
+      return b;
+    });
+    setTimeout(function () {
+      if (pbrSets.concrete_wall_008) {
+        boulderMats.forEach(function (m) { applyPbrToMat(m, pbrSets.concrete_wall_008, { normalScale: 0.82, ao: 0.72, roughness: 0.96, env: 0.3 }); });
+      }
+    }, 1200);
     [
       [-14.5, 4.2, 1.15, 0], [-7.8, 12.2, 0.9, 1], [2.2, 9.6, 1.25, 2], [11.5, 8.2, 1.05, 0],
       [-16.2, -7.4, 1.4, 2], [14.2, -8.8, 1.3, 1], [-3.5, -9.2, 0.95, 0]
     ].forEach(function (rc, idx) {
-      var rk = new THREE.Mesh(rockGeos[rc[3]], concMats[idx % concMats.length]);
+      var rk = new THREE.Mesh(rockGeos[rc[3]], boulderMats[idx % boulderMats.length]);
       rk.position.set(rc[0], H(rc[0], rc[1]) + rc[2] * 0.34, rc[1]);
       rk.scale.set(rc[2] * (1.1 + seeded(idx * 4.1) * 0.4), rc[2] * (0.55 + seeded(idx * 6.3) * 0.35), rc[2] * (0.9 + seeded(idx * 8.7) * 0.35));
       rk.rotation.set(seeded(idx * 5.2), seeded(idx * 9.1), seeded(idx * 2.7));

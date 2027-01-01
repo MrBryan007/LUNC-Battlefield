@@ -515,6 +515,7 @@
   }
 
   var mgTimer = 0, mortarClock = new WeakMap();
+  var vehicleKind = new WeakMap();
 
   var _lastT = 0;
   function update(dt) {
@@ -578,7 +579,12 @@
           for (var e = 0; e < nEsc; e++) escort(u, f, infIdx, e, ci, st);
           infIdx++;
         } else {
-          var key = (armIdx % 3 === 2) ? 'ifv' : (f === 0 ? 'tankA' : 'tankB');
+          // Keep each vehicle's model when another vehicle is removed from the army.
+          var key = vehicleKind.get(u);
+          if (!key) {
+            key = (armIdx % 3 === 2) ? 'ifv' : (f === 0 ? 'tankA' : 'tankB');
+            vehicleKind.set(u, key);
+          }
           if (!vehBatches[key]) key = 'tankA';
           pushAll(vehBatches[key][f], u.matrixWorld);
           if (key === 'ifv') { stats.ifv++; mgFire(u, f, front, fx, 0.9); } else stats.tanks++;

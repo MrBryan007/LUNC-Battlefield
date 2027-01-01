@@ -69,6 +69,18 @@
   function fire(x, z) {
     var THREE = E().THREE;
     var g = new THREE.Group();
+    var PT = global.LUNCBattle && global.LUNCBattle.proctex;
+    if (PT && PT.softFx) {
+      var fc = PT.softFx(THREE, 'fire', 0.45, 0xff8a2a, 0.9);
+      var fg = PT.softFx(THREE, 'fire', 0.9, 0xff3300, 0.35);
+      var fs = PT.softFx(THREE, 'smoke', 0.75, 0x8a8478, 0.18);
+      fc.position.y = 0.35; fg.position.y = 0.3; fs.position.y = 1.6;
+      fs.userData.baseOp = 0.22;
+      g.add(fc, fg, fs);
+      g.position.set(x, H(x, z) + 0.2, z);
+      g.userData = { t: Math.random() * 10 };
+      return g;
+    }
     var core = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 4), mat(0xff6a1a, 0.4, 0.0, 0.9, 0xff4500, 1.4));
     var glow = new THREE.Mesh(new THREE.SphereGeometry(0.9, 6, 4), mat(0xff3300, 0.5, 0.0, 0.35, 0xff2200, 0.8));
     // Grey-brown smoke, not solid black

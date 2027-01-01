@@ -70,6 +70,13 @@
     const foliageMat = Mats ? Mats.get('prop.foliage') : matFn(0x2a4528, 1, 0);
     const foliageMatB = Mats ? Mats.get('prop.foliageB') : matFn(0x355534, 0.98, 0);
     const bushMat = Mats ? Mats.get('prop.bush') : matFn(0x243b24, 1, 0);
+    // These palette colours are sRGB; without conversion the legacy foliage renders as pale eggs.
+    [foliageMat, foliageMatB, bushMat].forEach(function (m) {
+      if (m && m.color && m.color.convertSRGBToLinear && !m.userData.foliageLinear) {
+        m.color.convertSRGBToLinear();
+        m.userData.foliageLinear = true;
+      }
+    });
     const rubbleMat = Mats ? Mats.get('prop.rubble') : matFn(0x55564a, 0.94, 0.04);
     const woodMat = Mats ? Mats.get('prop.wood') : matFn(0x493625, 0.9, 0.01);
     const sandbagMat = Mats ? Mats.get('prop.sandbag') : matFn(0x6a5a3e, 0.98, 0.02);

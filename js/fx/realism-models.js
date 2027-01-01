@@ -571,7 +571,13 @@
     var layer = hide ? 1 : 0;
     if (u._m2026Hidden === hide) return;
     u._m2026Hidden = hide;
-    u.traverse(function (o) { if (o.layers) o.layers.set(layer); });
+    u.traverse(function (o) {
+      if (!o.layers) return;
+      // Keep procedural parts hidden when the v11 instanced layer still replaces this unit.
+      var keepHidden = !hide && u.userData.v11Hidden && o !== u &&
+        !(o.userData && o.userData.groundBlob) && (o.isMesh || o.isSprite || o.isLine);
+      o.layers.set(keepHidden ? 1 : layer);
+    });
     if (hide) hiddenUnits.add(u); else hiddenUnits.delete(u);
   }
 
